@@ -1,0 +1,34 @@
+{
+  "app": { "name": "Mon app", "pitch": "Une phrase qui dit à quoi sert l'app." },
+  "nav": { "home": "Accueil", "settings": "Réglages", "version": "Version", "reveal": "Afficher les données dans le Finder" },
+  "update": {
+    "rest": "Mises à jour",
+    "upToDate": "{{name}} est à jour",
+    "row": "Mise à jour {{version}}",
+    "title": "Mise à jour disponible",
+    "message": "{{name}} {{version}} est disponible. L'app se relancera après l'installation.",
+    "notes": "Nouveautés",
+    "install": "Installer",
+    "later": "Plus tard"
+  },
+  "settings": {
+    "title": "Réglages",
+    "general": "Général",
+    "updates": "Mises à jour",
+    "appearance": "Apparence",
+    "system": "Système",
+    "light": "Clair",
+    "dark": "Sombre",
+    "uiFont": "Police de l'interface",
+    "uiFontSystem": "Police de macOS",
+    "uiFontSample": "Portez ce vieux whisky au juge blond qui fume.",
+    "version": "Version {{version}}",
+    "check": "Rechercher les mises à jour",
+    "auto": "Rechercher automatiquement, une fois par jour"
+  },
+  "about": {
+    "title": "À propos",
+    "localTitle": "Tes données restent sur ton Mac",
+    "localText": "Décris ici, honnêtement, ce que l'app envoie (ou non) sur Internet."
+  }
+}

@@ -1,0 +1,6 @@
+/* Variables communes des apps Aervorn, puis celles de cette app. Seul ce fichier a le droit d'écrire des couleurs. */
+@import "aervorn-ui/tokens.css";
+
+:root {
+  /* Ajoute ici les variables propres à l'app (couleurs métier, largeurs de panneaux…) */
+}

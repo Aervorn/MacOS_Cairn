@@ -1,0 +1,34 @@
+{
+  "app": { "name": "My app", "pitch": "One sentence on what the app is for." },
+  "nav": { "home": "Home", "settings": "Settings", "version": "Version", "reveal": "Show data in Finder" },
+  "update": {
+    "rest": "Updates",
+    "upToDate": "{{name}} is up to date",
+    "row": "Update {{version}}",
+    "title": "Update available",
+    "message": "{{name}} {{version}} is available. The app will relaunch after installing.",
+    "notes": "What's new",
+    "install": "Install",
+    "later": "Later"
+  },
+  "settings": {
+    "title": "Settings",
+    "general": "General",
+    "updates": "Updates",
+    "appearance": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "uiFont": "Interface font",
+    "uiFontSystem": "macOS font",
+    "uiFontSample": "The quick brown fox jumps over the lazy dog.",
+    "version": "Version {{version}}",
+    "check": "Check for updates",
+    "auto": "Check automatically, once a day"
+  },
+  "about": {
+    "title": "About",
+    "localTitle": "Your data stays on your Mac",
+    "localText": "Say here, honestly, what the app sends (or doesn't) over the Internet."
+  }
+}

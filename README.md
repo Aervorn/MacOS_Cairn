@@ -9,6 +9,7 @@
   <img src="https://img.shields.io/badge/macOS-14%2B-1C1B33?logo=apple&logoColor=white" alt="macOS 14+" />
   <img src="https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-universal-2E9BFF" alt="Universal app" />
   <img src="https://img.shields.io/badge/data-100%25%20local-12A594" alt="100% local" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2DD4BF" alt="MIT License" /></a>
 </p>
 
 <p align="center">
@@ -130,3 +131,9 @@ Cairn checks for a new version at launch (or Settings › **Check for updates**)
 
 ### 0.1.0
 - First version: save links, files and videos; readable archives; folders, tags and notes; full-text search and filters; highlights and annotations in articles and PDFs; dead links and duplicates; quick capture, browser extension and bookmark; import and export; iCloud backup.
+
+## 📄 License
+
+Cairn is released under the [MIT License](LICENSE).
+
+Third-party components keep their own licenses, notably [pdf.js](https://github.com/mozilla/pdf.js) (Apache 2.0) for the PDF viewer and [Lucide](https://lucide.dev) (ISC) for the icons.

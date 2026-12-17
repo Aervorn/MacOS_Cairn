@@ -1,0 +1,12 @@
+{
+  "name": { "message": "Cairn" },
+  "description": { "message": "Save the current page or a link to Cairn." },
+  "savePage": { "message": "Save page to Cairn" },
+  "saveLink": { "message": "Save link to Cairn" },
+  "added": { "message": "Saved to Cairn" },
+  "restored": { "message": "Restored from Cairn's trash" },
+  "duplicate": { "message": "Already saved in Cairn" },
+  "invalid": { "message": "This address can't be saved" },
+  "notWeb": { "message": "Only web pages can be saved" },
+  "opening": { "message": "Opening Cairn…" }
+}

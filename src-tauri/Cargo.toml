@@ -1,5 +1,5 @@
 [package]
-name = "aervorn-app-template"
+name = "cairn"
 version = "0.1.0"
 edition = "2021"
 
@@ -11,9 +11,25 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["unstable", "protocol-asset"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-deep-link = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+scraper = "0.23"
+url = "2"
+dom_smoothie = "0.20"
+ammonia = "4"
+# Lecture du HTML rendu par WebKit (page chargée dans une fenêtre cachée)
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-web-kit = "0.3"
+objc2-app-kit = "0.3"
+block2 = "0.6"

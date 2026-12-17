@@ -3,6 +3,12 @@ export type Appearance = "system" | "light" | "dark";
 
 export const savedAppearance = (): Appearance => (localStorage.getItem("appearance") as Appearance) ?? "system";
 
+/** Le thème réellement affiché : le choix de l'utilisateur, ou celui du système */
+export const effectiveDark = () => {
+  const v = savedAppearance();
+  return v === "dark" || (v === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+};
+
 export function applyAppearance(value: Appearance) {
   if (value === "system") {
     localStorage.removeItem("appearance");
@@ -11,6 +17,7 @@ export function applyAppearance(value: Appearance) {
     localStorage.setItem("appearance", value);
     document.documentElement.setAttribute("data-appearance", value);
   }
+  window.dispatchEvent(new CustomEvent("appearance-changed"));
 }
 
 export const savedFont = () => localStorage.getItem("uiFont") ?? "";

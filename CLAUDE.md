@@ -25,8 +25,9 @@ Si le paquet est déjà installé : `node_modules/aervorn-ui/DESIGN.md`. Sinon :
 - **Apparence** : clair, sombre et automatique.
 - **Langues** : interface en français et en anglais.
 - **Mises à jour intégrées** : le modèle fournit `updater.ts` et `UpdateDialog.tsx` ; comportement décrit dans `DESIGN.md`.
-- **Signature** : le DMG est signé avec le certificat local « Aervorn Code Signing » (`IDENTITY="Aervorn Code Signing"` dans le script de publication ; modèle : `scripts/make-dmg.sh` ou `scripts/release.sh` d'une app existante, par exemple Flux ou Vestora). Les mises à jour sont signées avec une clé propre à l'app (`~/.tauri/<app>-updater.key`).
-- **Icône d'application personnalisée**, qui fonctionne en mode clair et en mode sombre. Une fois dessinée, ajoute-la au dépôt https://github.com/Aervorn/Trilium_Color-Icon-Packs (en local : `/Users/yohan/Developer/Trilium_Customizations-and-themes/`) pour qu'elle soit publiée avec le prochain paquet.
+- **Identifiant** : `io.github.aervorn.<app>` dans `tauri.conf.json` (comme Flux, Navloom et Cairn), à fixer avant la première version : le changer ensuite déplace le dossier des données de l'app.
+- **Signature** : le DMG est signé avec le certificat local « Aervorn Code Signing », ajouté uniquement par `src-tauri/tauri.release.conf.json` (une compilation ordinaire n'en a pas besoin). Modèle du script de publication : `scripts/make-dmg.sh` de Cairn (app Tauri seule) ; ceux de Flux et Navloom gèrent en plus Sparkle, pour leur ancienne version Swift. Les mises à jour sont signées avec la clé **commune** à mes apps, `~/.tauri/flux-updater.key` : sa clé publique est déjà dans `tauri.conf.json`, il n'y a rien à générer.
+- **Icône d'application personnalisée**, qui fonctionne en mode clair et en mode sombre. Une fois dessinée, ajoute-la au dépôt https://github.com/Aervorn/Trilium_Color-Icon-Packs (en local : `/Users/yohan/Developer/Trilium_Color-Icon-Packs/`) pour qu'elle soit publiée avec le prochain paquet.
 - **README** : deux fichiers, `README.md` en **anglais** (par défaut) et `README.fr.md` en français. Modèle de structure : https://github.com/Aervorn/MacOS_Flux (`README.md`).
   - Un emoji au début de chaque titre de chapitre.
   - Des admonitions (`> [!NOTE]`, `> [!WARNING]`…) pour mettre en évidence les informations importantes.

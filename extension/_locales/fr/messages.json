@@ -1,0 +1,12 @@
+{
+  "name": { "message": "Cairn" },
+  "description": { "message": "Enregistre la page affichée ou un lien dans Cairn." },
+  "savePage": { "message": "Enregistrer la page dans Cairn" },
+  "saveLink": { "message": "Enregistrer le lien dans Cairn" },
+  "added": { "message": "Enregistré dans Cairn" },
+  "restored": { "message": "Restauré depuis la corbeille de Cairn" },
+  "duplicate": { "message": "Déjà enregistré dans Cairn" },
+  "invalid": { "message": "Cette adresse ne peut pas être enregistrée" },
+  "notWeb": { "message": "Seules les pages web peuvent être enregistrées" },
+  "opening": { "message": "Ouverture de Cairn…" }
+}

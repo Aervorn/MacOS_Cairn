@@ -3,4 +3,41 @@
 
 :root {
   /* Ajoute ici les variables propres à l'app (couleurs métier, largeurs de panneaux…) */
+  /* Fond des icônes de sites : clair dans les deux thèmes, pour que les logos noirs (GitHub…) restent visibles */
+  --favicon-bg: light-dark(#ffffff, #ecebe8);
+  /* Affichage des liens : texte sur image, verre dépoli, élévation et tuiles colorées (une par famille de sites) */
+  /* Palette de couleurs des tags et des icônes de dossiers */
+  --pal-0: light-dark(#e5484d, #ff6369);
+  --pal-1: light-dark(#f76b15, #ff8b3e);
+  --pal-2: light-dark(#c99a06, #f5c518);
+  --pal-3: light-dark(#30a46c, #4cc38a);
+  --pal-4: light-dark(#12a594, #2ec8b6);
+  --pal-5: light-dark(#3e63dd, #6f8cff);
+  --pal-6: light-dark(#6e56cf, #9a86f0);
+  --pal-7: light-dark(#ab4aba, #d47ee0);
+  --pal-8: light-dark(#d6409f, #f06cbe);
+  --pal-9: light-dark(#8b8d98, #a0a2ad);
+  --pal-bg-0: color-mix(in srgb, var(--pal-0) 24%, transparent);
+  --pal-bg-1: color-mix(in srgb, var(--pal-1) 24%, transparent);
+  --pal-bg-2: color-mix(in srgb, var(--pal-2) 24%, transparent);
+  --pal-bg-3: color-mix(in srgb, var(--pal-3) 24%, transparent);
+  --pal-bg-4: color-mix(in srgb, var(--pal-4) 24%, transparent);
+  --pal-bg-5: color-mix(in srgb, var(--pal-5) 24%, transparent);
+  --pal-bg-6: color-mix(in srgb, var(--pal-6) 24%, transparent);
+  --pal-bg-7: color-mix(in srgb, var(--pal-7) 24%, transparent);
+  --pal-bg-8: color-mix(in srgb, var(--pal-8) 24%, transparent);
+  --pal-bg-9: color-mix(in srgb, var(--pal-9) 24%, transparent);
+  --on-image: #ffffff;
+  --on-image-chip: rgba(255, 255, 255, 0.2);
+  --scrim: linear-gradient(to top, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.5) 50%, rgba(0, 0, 0, 0) 100%);
+  --glass: light-dark(rgba(255, 255, 255, 0.78), rgba(34, 34, 32, 0.72));
+  --shadow-lift: 0 16px 34px light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.55));
+  --tile-0: linear-gradient(135deg, hsl(215 70% 58% / 0.42), hsl(255 75% 45% / 0.22));
+  --tile-1: linear-gradient(135deg, hsl(265 70% 58% / 0.42), hsl(305 75% 45% / 0.22));
+  --tile-2: linear-gradient(135deg, hsl(320 70% 58% / 0.42), hsl(0 75% 45% / 0.22));
+  --tile-3: linear-gradient(135deg, hsl(12 70% 58% / 0.42), hsl(52 75% 45% / 0.22));
+  --tile-4: linear-gradient(135deg, hsl(40 70% 58% / 0.42), hsl(80 75% 45% / 0.22));
+  --tile-5: linear-gradient(135deg, hsl(150 70% 58% / 0.42), hsl(190 75% 45% / 0.22));
+  --tile-6: linear-gradient(135deg, hsl(185 70% 58% / 0.42), hsl(225 75% 45% / 0.22));
+  --tile-7: linear-gradient(135deg, hsl(240 70% 58% / 0.42), hsl(280 75% 45% / 0.22));
 }

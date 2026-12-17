@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="stone" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#2E9BFF"/><stop offset="1" stop-color="#3566FA"/>
+    </linearGradient>
+  </defs>
+  <path transform="translate(490 556) rotate(4)" fill="url(#stone)" d="M -240.0 0 C -240.0 -52.7 -134.4 -89.6 0 -89.6 C 134.4 -89.6 240.0 -52.7 240.0 0 C 240.0 39.4 141.1 70.4 0 70.4 C -141.1 70.4 -240.0 39.4 -240.0 0 Z"/>
+</svg>

@@ -162,12 +162,12 @@ export function LinksScreen({
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (document.querySelector(".backdrop")) return;
       const text = e.clipboardData?.getData("text") ?? "";
-      if (looksLikeUrl(text)) {
-        e.preventDefault();
-        void submit(text);
-      }
+      e.preventDefault();
+      if (looksLikeUrl(text)) void submit(text);
+      else showToast(t("links.noUrlInClipboard"));
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey && e.key === "n") {
@@ -437,6 +437,16 @@ export function LinksScreen({
   // Un clic n'importe où sur le lien l'ouvre, sauf sur un bouton, un champ ou un tag (qui ont leur propre action)
   // Glisser-déposer d'un lien sur un dossier de la barre latérale (souris, sans API HTML5 de glisser-déposer)
   const dragged = useRef(false);
+  // Clic commencé dans un champ (par exemple en sélectionnant le titre à renommer) : relâché hors du champ,
+  // il ne doit pas ouvrir le lien
+  const pressedInField = useRef(false);
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      pressedInField.current = e.target instanceof Element && e.target.closest("input, textarea") !== null;
+    };
+    document.addEventListener("pointerdown", down, true);
+    return () => document.removeEventListener("pointerdown", down, true);
+  }, []);
   const startDrag = (link: Link) => (e: React.PointerEvent) => {
     if (inTrash || e.button !== 0 || (e.target as HTMLElement).closest("button, input, textarea, a")) return;
     const x0 = e.clientX;
@@ -508,7 +518,7 @@ export function LinksScreen({
   };
 
   const openOnClick = (link: Link) => (e: React.MouseEvent) => {
-    if (dragged.current || (e.target as HTMLElement).closest("button, input, textarea, a")) return;
+    if (dragged.current || pressedInField.current || (e.target as HTMLElement).closest("button, input, textarea, a")) return;
     clickLink(link, e);
   };
 

@@ -107,3 +107,29 @@ pub fn set_link_folder(db: State<Db>, id: i64, folder_id: Option<i64>) -> Result
     .map_err(|e| e.to_string())?;
     Ok(())
 }
+
+/// Convertit une icône macOS (.icns, reçue telle quelle) en PNG de 256 px au plus, avec l'outil « sips » de macOS :
+/// la vue web ne sait pas lire ce format.
+#[tauri::command]
+pub async fn icns_to_png(request: tauri::ipc::Request<'_>) -> Result<tauri::ipc::Response, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("invalid".into()) };
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let dir = std::env::temp_dir();
+    let input = dir.join(format!("cairn-icon-{}-{stamp}.icns", std::process::id()));
+    let output = input.with_extension("png");
+    std::fs::write(&input, bytes).map_err(|e| e.to_string())?;
+    let status = std::process::Command::new("/usr/bin/sips")
+        .args(["-s", "format", "png", "-Z", "256"])
+        .arg(&input)
+        .arg("--out")
+        .arg(&output)
+        .output();
+    let png = match status {
+        Ok(o) if o.status.success() => std::fs::read(&output).map_err(|e| e.to_string()),
+        Ok(_) => Err("unreadable".to_string()),
+        Err(e) => Err(e.to_string()),
+    };
+    let _ = std::fs::remove_file(&input);
+    let _ = std::fs::remove_file(&output);
+    Ok(tauri::ipc::Response::new(png?))
+}

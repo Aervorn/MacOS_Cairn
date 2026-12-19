@@ -30,12 +30,15 @@ export function FoldersNav({
   folders,
   selectedId,
   onSelect,
+  onCreated,
   onChanged,
   onDeleted,
 }: {
   folders: Folder[];
   selectedId: number | null;
   onSelect: (id: number) => void;
+  /** Dossier qui vient d'être créé */
+  onCreated: (id: number) => void;
   onChanged: () => Promise<void>;
   onDeleted: (id: number) => void;
 }) {
@@ -68,7 +71,7 @@ export function FoldersNav({
     if (!editing) return;
     try {
       if (editing.folder) await updateFolder(editing.folder.id, name, icon || null);
-      else onSelect((await createFolder(editing.parentId, name, icon || null)).id);
+      else onCreated((await createFolder(editing.parentId, name, icon || null)).id);
       setEditing(null);
       await onChanged();
     } catch (e) {
@@ -114,13 +117,13 @@ export function FoldersNav({
             {total(f) > 0 && <span className="count">{total(f)}</span>}
           </button>
           <div className="nav-actions">
-            <button className="icon-button" title={t("folders.newSub")} onClick={() => startCreate(f.id)}>
+            <button className="icon-button act-move" title={t("folders.newSub")} onClick={() => startCreate(f.id)}>
               <FolderPlus size={13} strokeWidth={1.75} />
             </button>
-            <button className="icon-button" title={t("folders.edit")} onClick={() => startEdit(f)}>
+            <button className="icon-button act-rename" title={t("folders.edit")} onClick={() => startEdit(f)}>
               <Pencil size={13} strokeWidth={1.75} />
             </button>
-            <button className="icon-button" title={t("folders.delete")} onClick={() => setToDelete(f)}>
+            <button className="icon-button act-delete" title={t("folders.delete")} onClick={() => setToDelete(f)}>
               <Trash2 size={13} strokeWidth={1.75} />
             </button>
           </div>

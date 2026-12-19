@@ -1,4 +1,10 @@
 {
+  "contextMenu": {
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select All"
+  },
   "app": {
     "name": "Cairn",
     "pitch": "Your web links, organized, annotated and archived locally.",
@@ -15,6 +21,7 @@
     "folders": "Folders",
     "tags": "Tags",
     "tagManager": "Manage tags",
+    "siteManager": "Manage sites",
     "collapse": "Collapse",
     "expand": "Expand",
     "trash": "Trash",
@@ -62,6 +69,7 @@
     "trashAfter_one": "After {{count}} day",
     "trashAfter_other": "After {{count}} days",
     "backup": "iCloud backup",
+    "importExport": "Import / Export",
     "backupFrequency": "Automatic backup",
     "backupHint": "A copy of your whole database in iCloud Drive, folder Cairn › Sauvegardes.",
     "backupNoIcloud": "iCloud Drive not found: turn it on in System Settings › iCloud.",
@@ -75,6 +83,13 @@
     "backupReveal": "Show",
     "backupDone": "Backup complete",
     "backupFailed": "Backup failed",
+    "backupRestore": "Restore…",
+    "restoreTitle": "Restore a backup",
+    "restoreText": "All current Cairn data (links, folders, tags, notes, settings) will be replaced with the chosen backup. The current state is backed up first, then Cairn restarts.",
+    "restoreChoose": "Backup",
+    "restoreConfirm": "Restore and restart",
+    "restoreInvalid": "This backup can't be read or doesn't come from Cairn.",
+    "restoreSafetyFailed": "Backing up the current state failed: nothing was restored.",
     "autoArchive": "Automatic archiving",
     "autoArchiveHint": "Fetches the readable version as soon as a link is added. When off, only the title, icon and image are fetched.",
     "autoArchiveOn": "On",
@@ -117,14 +132,13 @@
     "toolBrew": "It requires Homebrew (brew.sh). Then click “Check again”.",
     "toolRecheck": "Check again",
     "videoQualityHint": "Above 720p, ffmpeg is required.",
-    "language": "Language",
-    "languageSystem": "macOS language"
+    "language": "Language"
   },
   "about": {
     "title": "About Cairn",
     "pitch": "Your links, your files and a readable copy of every page, kept on your Mac.",
     "localTitle": "Your data stays on your Mac",
-    "localText": "No account, no telemetry. Cairn only connects to the pages you save (title, image, readable version, dead link checks) and to GitHub for updates. The browser extension only talks to Cairn, on your Mac.",
+    "localText": "No account, no telemetry. Cairn only connects to the pages you save (title, image, readable version, dead link checks), to the sites you sign in to inside Cairn, and to GitHub for updates. The browser extension only talks to Cairn, on your Mac.",
     "credits": "Made by Aervorn, with help from Claude.",
     "stack": "Built with Tauri, Rust and React · Updates: Tauri's updater plugin",
     "source": "Source code on GitHub"
@@ -137,6 +151,7 @@
     "duplicate": "This link is already saved",
     "restoredFromTrash": "This link was in the trash, it has been restored",
     "invalid": "This web address isn't valid.",
+    "noUrlInClipboard": "No web address in the clipboard.",
     "open": "Open in browser",
     "rename": "Rename",
     "renamed": "Renamed",
@@ -267,6 +282,26 @@
     "group_7": "Objects",
     "group_8": "Symbols",
     "group_9": "Flags"
+  },
+  "sites": {
+    "title": "Signed-in sites",
+    "hint": "Sign in to a site once inside Cairn to archive its members-only pages (Reddit…). Only the site's cookies are kept, in a separate space; Cairn never sees your password.",
+    "settingsHint": "To archive members-only pages (Reddit…).",
+    "add": "Add a site",
+    "addTitle": "Add a site",
+    "addText": "Enter the site's address (for example reddit.com). A window opens: sign in as usual, then close it.",
+    "field": "Site",
+    "login": "Sign in",
+    "logout": "Sign out",
+    "connected": "Signed in",
+    "disconnected": "Signed out",
+    "remove": "Remove site",
+    "removeTitle": "Remove this site?",
+    "removeText": "{{site}}'s cookies will be erased and the site removed from the list. Its pages will be archived without signing in again.",
+    "empty": "No signed-in site",
+    "emptyHint": "Add a site to archive its members-only pages.",
+    "windowTitle": "Sign in to {{site}}",
+    "invalid": "This isn't a website address."
   },
   "tags": {
     "title": "Manage tags",

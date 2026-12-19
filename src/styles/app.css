@@ -57,6 +57,7 @@ button.nav.footer:not(:disabled):hover { background: var(--hover); color: var(--
 .settings-column { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
 .settings-card { padding: 4px 0; background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius-l); }
 .settings-card > h2 { margin: 0; padding: 12px 14px 4px; font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--text-tertiary); }
+.trash-card { margin-bottom: 16px; }
 .setting { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; }
 .setting + .setting { border-top: 1px solid var(--separator); }
 .setting > :first-child { flex: 1; min-width: 0; }
@@ -137,6 +138,10 @@ button.nav.footer:not(:disabled):hover { background: var(--hover); color: var(--
 .reader-body blockquote { padding-left: 14px; border-left: 3px solid var(--separator); color: var(--text-secondary); }
 .reader-body pre { padding: 12px 14px; overflow-x: auto; background: var(--chip-bg); border-radius: var(--radius-m); font-family: var(--font-mono); font-size: var(--text-code); }
 .reader-body code { font-family: var(--font-mono); font-size: var(--text-code); }
+/* Archives Reddit : auteurs en couleur, ligne fine entre les fils de commentaires de premier niveau */
+.reader-body .rd-author { margin-bottom: 0.4em; }
+.reader-body .rd-author strong { color: var(--accent); }
+.reader-body .rd-thread + .rd-thread { padding-top: 1em; border-top: 1px solid var(--separator); }
 .reader-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 80px 0; text-align: center; color: var(--text-tertiary); }
 .reader-empty strong { font-size: var(--text-l); font-weight: 600; color: var(--text-secondary); }
 
@@ -155,6 +160,7 @@ button.nav.footer:not(:disabled):hover { background: var(--hover); color: var(--
 .nav-chevron.open svg { transform: rotate(90deg); }
 .nav-actions { position: absolute; right: 2px; display: none; gap: 0; border-radius: var(--radius-s); background: var(--hover); }
 .nav-row:hover .nav-actions { display: flex; }
+.nav-actions .icon-button:hover { color: var(--act); background: color-mix(in srgb, var(--act) 20%, transparent); }
 .nav-row:hover .count { visibility: hidden; }
 .folder-img { width: 15px; height: 15px; object-fit: cover; border-radius: var(--radius-xs); }
 .folder-emoji { display: inline-grid; place-items: center; width: 15px; font-size: var(--text-m); line-height: 1; }
@@ -318,15 +324,22 @@ body.resizing { cursor: col-resize; -webkit-user-select: none; user-select: none
 .chip.tag.pal-bg-9 { color: var(--pal-9); background: var(--pal-bg-9); }
 
 /* ── Gestionnaire de tags ────────────────────────────────────────────────────────────────────────── */
-.tag-manager { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 0 auto; }
+.tag-manager { display: flex; flex-direction: column; gap: 16px; }
 .tag-manager-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .tag-manager-head .setting-hint { margin: 0; }
-.tag-list { display: flex; flex-direction: column; margin: 0; padding: 0; overflow: hidden; list-style: none; background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius-l); }
-.tag-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 14px; }
-.tag-row + .tag-row { border-top: 1px solid var(--separator); }
-.tag-row .chip.tag { font-size: var(--text-m); padding: 2px 10px; }
-.tag-count { flex: 1; font-size: var(--text-s); color: var(--text-tertiary); }
-.tag-actions { display: flex; gap: 2px; }
+/* Tags : jusqu'à 3 colonnes selon la largeur ; sites : jusqu'à 2 */
+.tag-list, .site-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tag-list { grid-template-columns: repeat(auto-fill, minmax(max(240px, calc((100% - 20px) / 3)), 1fr)); }
+.site-list { grid-template-columns: repeat(auto-fill, minmax(max(300px, calc((100% - 10px) / 2)), 1fr)); }
+.tag-row, .site-card { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; padding: 6px 8px 6px 14px; background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius-l); }
+.tag-row .chip.tag { overflow: hidden; font-size: var(--text-m); padding: 2px 10px; text-overflow: ellipsis; white-space: nowrap; }
+.tag-count { flex: 1; font-size: var(--text-s); color: var(--text-tertiary); white-space: nowrap; }
+.tag-actions { display: flex; flex-shrink: 0; gap: 2px; }
+.site-card { min-height: 56px; }
+.site-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.site-domain { overflow: hidden; font-size: var(--text-m); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.site-state { font-size: var(--text-s); color: var(--text-tertiary); }
+.site-state.on { color: var(--success); }
 .chip.tag.preview { align-self: flex-start; font-size: var(--text-m); padding: 2px 10px; }
 
 /* Liste : actions toujours visibles (atténuées), pleinement visibles au survol */
@@ -342,7 +355,7 @@ body.resizing { cursor: col-resize; -webkit-user-select: none; user-select: none
 
 /* Tri */
 .sort-switch { display: flex; flex-shrink: 0; align-items: center; gap: 2px; padding: 2px; background: var(--chip-bg); border-radius: var(--radius-m); }
-.sort-switch select { height: 24px; padding: 0 6px; font: inherit; font-size: var(--text-s); color: var(--text-secondary); background: transparent; border: 0; outline: none; }
+.sort-switch select { height: 24px; padding: 0 6px; font: inherit; color: var(--text); background: transparent; border: 0; outline: none; }
 .sort-switch button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--text-secondary); background: transparent; border: 0; border-radius: var(--radius-s); }
 .sort-switch button:hover { color: var(--text); background: var(--hover); }
 
@@ -389,12 +402,6 @@ body.dragging { cursor: grabbing; user-select: none; }
   #print-root pre { white-space: pre-wrap; }
 }
 
-/* Choix segmenté (comme dans Navloom) */
-.segmented { display: flex; flex-shrink: 0; gap: 2px; padding: 2px; background: var(--chip-bg); border-radius: var(--radius-m); }
-.segmented button { padding: 4px 12px; font: inherit; color: var(--text-secondary); background: none; border: none; border-radius: var(--radius-s); }
-.segmented button:hover { color: var(--text); }
-.segmented button.selected { font-weight: 600; color: var(--text); background: var(--bg-elevated); box-shadow: var(--shadow-segment); }
-
 /* Bouton clair / sombre de la barre du haut */
 .header-icon { display: grid; flex-shrink: 0; place-items: center; width: 28px; height: 28px; padding: 0; color: var(--text-secondary); background: var(--chip-bg); border: 0; border-radius: var(--radius-m); }
 .header-icon:hover { color: var(--text); }
@@ -419,10 +426,12 @@ body.dragging { cursor: grabbing; user-select: none; }
 .filter-button { position: relative; }
 .filter-button.active { color: var(--accent); }
 .filter-badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 14px; height: 14px; padding: 0 3px; font-size: var(--text-xs); font-weight: 600; color: var(--on-accent); background: var(--accent); border-radius: var(--radius-l); }
-.filter-panel { width: 250px; }
-.filter-panel select { width: 100%; }
+/* Assez large pour que « Fichiers locaux » et « Non archivés » tiennent sur une ligne */
+.filter-panel { width: 320px; }
+/* Même liste déroulante que dans les Réglages (sans « font: inherit », WebKit prend une petite police système) */
+.filter-panel select { width: 100%; height: 28px; padding: 0 8px; font: inherit; color: inherit; background: var(--bg-elevated); border: 1px solid var(--separator); border-radius: var(--radius-m); }
 .filter-segmented { width: 100%; }
-.filter-segmented button { flex: 1; padding: 4px 6px; }
+.filter-segmented button { flex: 1; padding: 4px 6px; white-space: nowrap; }
 .filter-reset { margin-top: 8px; }
 
 /* Fichiers enregistrés (PDF, images, vidéos, audio) */

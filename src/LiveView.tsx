@@ -19,6 +19,17 @@ export function LiveView({ url }: { url: string }) {
       return { x: r.left, y: r.top, w: r.width, h: r.height };
     };
     enqueue(() => invoke("live_open", { url, ...bounds() }));
+    // La vue web native passe devant l'interface : masquée tant qu'une fenêtre de dialogue est ouverte
+    let hidden = false;
+    const checkDialog = () => {
+      const covered = document.querySelector(".backdrop") !== null;
+      if (covered === hidden) return;
+      hidden = covered;
+      enqueue(() => invoke("live_visible", { visible: !covered }));
+    };
+    checkDialog();
+    const dialogs = new MutationObserver(checkDialog);
+    dialogs.observe(document.body, { childList: true, subtree: true });
     let frame = 0;
     const sync = () => {
       cancelAnimationFrame(frame);
@@ -30,6 +41,7 @@ export function LiveView({ url }: { url: string }) {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      dialogs.disconnect();
       window.removeEventListener("resize", sync);
       enqueue(() => invoke("live_close"));
     };

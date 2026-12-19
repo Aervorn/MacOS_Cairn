@@ -142,8 +142,9 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     }
 }
 
-/// Langue de l'interface (« fr » ou « en ») : le menu suit
+/// Langue de l'interface (« fr » ou « en ») : le menu et les notifications suivent
 #[tauri::command]
 pub fn set_menu_language(app: AppHandle, language: String) {
+    crate::capture::set_ui_language(&language);
     install(&app, &language);
 }

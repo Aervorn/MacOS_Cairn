@@ -44,8 +44,7 @@ export function ImportCard() {
   const folders = preview ? new Set(preview.items.filter((i) => i.folder.length > 0).map((i) => i.folder.join("\u001f"))).size : 0;
 
   return (
-    <section className="settings-card">
-      <h2>{t("import.title")}</h2>
+    <>
       <div className="setting">
         <div>
           <span>{t("import.import")}</span>
@@ -76,6 +75,6 @@ export function ImportCard() {
           </div>
         </div>
       )}
-    </section>
+    </>
   );
 }

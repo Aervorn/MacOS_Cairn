@@ -56,7 +56,9 @@ Cairn is a [Tauri](https://tauri.app) app (Rust core, React interface), availabl
 - Cairn keeps a **clean, readable version** of each page (text and images, without menus or ads), searchable and readable offline. Archiving can run automatically or only when you ask.
 - Pages that need JavaScript are loaded in a hidden browser before being archived. A page with no archive can be opened **live inside Cairn**, with a built-in ad blocker.
 - **Export** an archived article as Markdown or PDF; delete an archive without deleting the link.
-- **Limitations:** pages reserved for subscribers or behind a login are archived as the site shows them to a visitor. Some sites (such as Reddit) translate their pages according to your language; a setting asks for the original version.
+- **Signed-in sites**: sign in once to a site inside Cairn (**Manage sites**) to archive its members-only pages. Each site gets its own cookie space, separate from the rest of the app; Cairn never sees your password. Pages of a signed-in site also open live with its session.
+- **Reddit**: posts are archived with their text, images and comments (nested by reply level), without ads or suggestions.
+- **Limitations:** a site you're not signed in to is archived as it shows itself to a visitor. For Reddit, only the comments already shown on the page are kept (not those behind “More replies”). Some sites (such as Reddit) translate their pages according to your language; a setting asks for the original version.
 
 ### 🖍️ Highlights and annotations
 
@@ -66,8 +68,8 @@ Select text in an archived article or a PDF to **highlight** it in one of four c
 
 ### 🗂️ Organize
 
-- **Folders** and subfolders with an icon (symbol or emoji), **tags** with colors, a **note** on each link, and drag and drop to move links.
-- **Inbox**, **All links**, **Trash** (emptied automatically after a delay you choose), and a **Home** screen with what's left to read, recent links and statistics.
+- **Folders** and subfolders with an icon (symbol, emoji or image, SVG and ICNS included); a folder only shows its own links, not those of its subfolders; **tags** with colors, a **note** on each link, and drag and drop to move links.
+- **Inbox**, **All links**, **Trash** (emptied automatically after a delay you choose, set from the Trash itself, with an “Empty Trash” button), and a **Home** screen with what's left to read, recent links and statistics.
 - Four layouts (list, cards, mosaic, titles), display options, sorting, **multiple selection** (⌘A, ⌘-click, ⇧-click) with a bar to move, tag, archive or delete several links at once.
 
 ### 🔍 Search and filters
@@ -82,7 +84,7 @@ Select text in an archived article or a PDF to **highlight** it in one of four c
 
 ### 🎨 Appearance and settings
 
-Automatic, light or dark appearance, interface font, reading width. Settings also cover archiving, file size limit, video tools, ad blocker, trash, quick capture, browser button and extension, iCloud backup, updates and a danger zone to reset data.
+Automatic, light or dark appearance, interface in **French or English** (or the system language), interface font, reading width. Settings also cover archiving, file size limit, video tools, ad blocker, quick capture, browser button and extension, import and export, iCloud backup (with **restore**), updates and a danger zone to reset data.
 
 ## 🧩 Compatibility
 
@@ -94,11 +96,12 @@ All optional: **notifications**, for quick capture; **iCloud Drive**, if you tur
 
 ## 🔒 Privacy
 
-Cairn collects nothing and sends nothing about you. There is no account, no analytics and no tracking. The only network requests go to the pages you save (to fetch their title, image and readable version, and to check that they still exist), and to GitHub to check for a new version. The browser extension talks to Cairn through a small server that only accepts connections from your own Mac. Everything is stored on your Mac:
+Cairn collects nothing and sends nothing about you. There is no account, no analytics and no tracking. The only network requests go to the pages you save (to fetch their title, image and readable version, and to check that they still exist), to the sites you sign in to inside Cairn, and to GitHub to check for a new version. The browser extension talks to Cairn through a small server that only accepts connections from your own Mac. Everything is stored on your Mac:
 
 - links, folders, tags, notes, archives and settings: `~/Library/Application Support/io.github.aervorn.cairn/cairn.db`;
 - saved files (PDFs, images, videos) and their thumbnails: `~/Library/Application Support/io.github.aervorn.cairn/files`;
-- backups (if turned on): `iCloud Drive/Cairn/Sauvegardes`, in your own iCloud.
+- backups (if turned on): `iCloud Drive/Cairn/Sauvegardes`, in your own iCloud;
+- cookies of signed-in sites: kept by macOS (WebKit) on your Mac, in a separate space for each site, erased when you sign out or remove the site.
 
 ## 📥 Installation
 
@@ -128,6 +131,16 @@ Cairn collects nothing and sends nothing about you. There is no account, no anal
 Cairn checks for a new version at launch (or Settings › **Check for updates**) and offers to install it. Updates are signed, and Cairn refuses any file that wasn't signed by the author.
 
 ## 📝 Changelog
+
+### 0.2.0
+- **Signed-in sites**: sign in once to a site (Reddit…) to archive its members-only pages; sign out or remove a site from the new **Manage sites** screen.
+- **Reddit archives**: the post, its images and its comments, without ads, avatars or suggestions.
+- **Restore an iCloud backup** from Settings (the current state is backed up first, then Cairn restarts).
+- **Language**: French, English or system, in Settings › General; notifications follow the chosen language.
+- **Folders**: a folder only lists its own links; SVG and ICNS images as folder icons; colored actions on hover.
+- **Trash**: automatic emptying and “Empty Trash” in a card at the top of the Trash.
+- Tags in several columns; Import / Export grouped in Settings; simplified right-click menu.
+- Fixes: the live page no longer covers dialogs; creating a folder keeps the open article; selecting a title being renamed no longer opens the link; a hidden archiving window no longer appears on screen; “Archive” button on links without an archive; ⌘V without an address shows a message.
 
 ### 0.1.0
 - First version: save links, files and videos; readable archives; folders, tags and notes; full-text search and filters; highlights and annotations in articles and PDFs; dead links and duplicates; quick capture, browser extension and bookmark; import and export; iCloud backup.

@@ -56,7 +56,9 @@ Cairn est une app [Tauri](https://tauri.app) (cœur en Rust, interface en React)
 - Cairn garde une **version propre et lisible** de chaque page (texte et images, sans menus ni publicités), cherchable et consultable hors connexion. L'archivage peut être automatique ou seulement à la demande.
 - Les pages qui ont besoin de JavaScript sont chargées dans un navigateur caché avant d'être archivées. Une page sans archive peut s'ouvrir **en direct dans Cairn**, avec un bloqueur de publicités intégré.
 - **Exporte** un article archivé en Markdown ou en PDF ; supprime une archive sans supprimer le lien.
-- **Limites :** les pages réservées aux abonnés ou derrière une connexion sont archivées telles que le site les montre à un visiteur. Certains sites (comme Reddit) traduisent leurs pages selon ta langue ; un réglage demande la version d'origine.
+- **Sites connectés** : connecte-toi une fois à un site dans Cairn (**Gérer les sites**) pour archiver ses pages réservées aux membres. Chaque site a son propre espace de cookies, séparé du reste de l'app ; Cairn ne voit jamais ton mot de passe. Les pages d'un site connecté s'ouvrent aussi en direct avec sa session.
+- **Reddit** : les posts sont archivés avec leur texte, leurs images et leurs commentaires (imbriqués selon les réponses), sans publicités ni suggestions.
+- **Limites :** un site auquel tu n'es pas connecté est archivé tel qu'il se montre à un visiteur. Pour Reddit, seuls les commentaires déjà affichés dans la page sont gardés (pas ceux derrière « Plus de réponses »). Certains sites (comme Reddit) traduisent leurs pages selon ta langue ; un réglage demande la version d'origine.
 
 ### 🖍️ Surlignages et annotations
 
@@ -66,8 +68,8 @@ Sélectionne du texte dans un article archivé ou un PDF pour le **surligner** d
 
 ### 🗂️ Ranger
 
-- **Dossiers** et sous-dossiers avec une icône (symbole ou emoji), **tags** en couleur, une **note** sur chaque lien, et glisser-déposer pour déplacer les liens.
-- **Boîte de réception**, **Tous les liens**, **Corbeille** (vidée automatiquement après le délai de ton choix), et un écran d'**Accueil** avec ce qui reste à lire, les liens récents et des statistiques.
+- **Dossiers** et sous-dossiers avec une icône (symbole, emoji ou image, SVG et ICNS compris) ; un dossier n'affiche que ses propres liens, pas ceux de ses sous-dossiers ; **tags** en couleur, une **note** sur chaque lien, et glisser-déposer pour déplacer les liens.
+- **Boîte de réception**, **Tous les liens**, **Corbeille** (vidée automatiquement après le délai de ton choix, réglé depuis la Corbeille elle-même, avec un bouton « Vider la corbeille »), et un écran d'**Accueil** avec ce qui reste à lire, les liens récents et des statistiques.
 - Quatre affichages (liste, cartes, mosaïque, titres), des options d'affichage, le tri, la **sélection multiple** (⌘A, ⌘-clic, ⇧-clic) avec une barre pour déplacer, taguer, archiver ou supprimer plusieurs liens d'un coup.
 
 ### 🔍 Recherche et filtres
@@ -82,7 +84,7 @@ Sélectionne du texte dans un article archivé ou un PDF pour le **surligner** d
 
 ### 🎨 Apparence et réglages
 
-Apparence automatique, claire ou sombre, police de l'interface, largeur de lecture. Les réglages couvrent aussi l'archivage, la taille maximale des fichiers, les outils vidéo, le bloqueur de publicités, la corbeille, la capture rapide, le bouton et l'extension pour le navigateur, la sauvegarde iCloud, les mises à jour et une zone de danger pour réinitialiser les données.
+Apparence automatique, claire ou sombre, interface en **français ou en anglais** (ou la langue du système), police de l'interface, largeur de lecture. Les réglages couvrent aussi l'archivage, la taille maximale des fichiers, les outils vidéo, le bloqueur de publicités, la capture rapide, le bouton et l'extension pour le navigateur, l'import et l'export, la sauvegarde iCloud (avec **restauration**), les mises à jour et une zone de danger pour réinitialiser les données.
 
 ## 🧩 Compatibilité
 
@@ -94,11 +96,12 @@ Toutes facultatives : les **notifications**, pour la capture rapide ; **iCloud D
 
 ## 🔒 Confidentialité
 
-Cairn ne collecte rien et n'envoie rien te concernant. Pas de compte, pas de statistiques d'usage, pas de pistage. Les seules requêtes réseau vont aux pages que tu enregistres (pour récupérer leur titre, leur image et leur version lisible, et pour vérifier qu'elles existent toujours), et à GitHub pour vérifier s'il existe une nouvelle version. L'extension de navigateur communique avec Cairn par un petit serveur qui n'accepte que les connexions venant de ton propre Mac. Tout est stocké sur ton Mac :
+Cairn ne collecte rien et n'envoie rien te concernant. Pas de compte, pas de statistiques d'usage, pas de pistage. Les seules requêtes réseau vont aux pages que tu enregistres (pour récupérer leur titre, leur image et leur version lisible, et pour vérifier qu'elles existent toujours), aux sites auxquels tu te connectes dans Cairn, et à GitHub pour vérifier s'il existe une nouvelle version. L'extension de navigateur communique avec Cairn par un petit serveur qui n'accepte que les connexions venant de ton propre Mac. Tout est stocké sur ton Mac :
 
 - liens, dossiers, tags, notes, archives et réglages : `~/Library/Application Support/io.github.aervorn.cairn/cairn.db` ;
 - fichiers enregistrés (PDF, images, vidéos) et leurs miniatures : `~/Library/Application Support/io.github.aervorn.cairn/files` ;
-- sauvegardes (si activées) : `iCloud Drive/Cairn/Sauvegardes`, dans ton propre iCloud.
+- sauvegardes (si activées) : `iCloud Drive/Cairn/Sauvegardes`, dans ton propre iCloud ;
+- cookies des sites connectés : gardés par macOS (WebKit) sur ton Mac, dans un espace séparé pour chaque site, effacés quand tu te déconnectes ou supprimes le site.
 
 ## 📥 Installation
 
@@ -128,6 +131,16 @@ Cairn ne collecte rien et n'envoie rien te concernant. Pas de compte, pas de sta
 Cairn vérifie s'il existe une nouvelle version au lancement (ou Réglages › **Rechercher les mises à jour**) et propose de l'installer. Les mises à jour sont signées, et Cairn refuse tout fichier qui n'a pas été signé par l'auteur.
 
 ## 📝 Historique des versions
+
+### 0.2.0
+- **Sites connectés** : connecte-toi une fois à un site (Reddit…) pour archiver ses pages réservées aux membres ; déconnexion ou suppression depuis le nouvel écran **Gérer les sites**.
+- **Archives Reddit** : le post, ses images et ses commentaires, sans publicités, avatars ni suggestions.
+- **Restauration d'une sauvegarde iCloud** depuis les Réglages (l'état actuel est d'abord sauvegardé, puis Cairn redémarre).
+- **Langue** : français, anglais ou système, dans Réglages › Général ; les notifications suivent la langue choisie.
+- **Dossiers** : un dossier ne liste que ses propres liens ; images SVG et ICNS comme icônes de dossier ; actions en couleur au survol.
+- **Corbeille** : vidage automatique et « Vider la corbeille » dans une carte en haut de la Corbeille.
+- Tags sur plusieurs colonnes ; Import / Export regroupés dans les Réglages ; menu du clic droit simplifié.
+- Corrections : la page en direct ne passe plus devant les fenêtres de dialogue ; créer un dossier garde l'article ouvert ; sélectionner le titre en cours de renommage n'ouvre plus le lien ; une fenêtre d'archivage cachée n'apparaît plus à l'écran ; bouton « Archiver » sur les liens sans archive ; ⌘V sans adresse affiche un message.
 
 ### 0.1.0
 - Première version : enregistrement de liens, de fichiers et de vidéos ; archives lisibles ; dossiers, tags et notes ; recherche plein texte et filtres ; surlignages et annotations dans les articles et les PDF ; liens morts et doublons ; capture rapide, extension et favori pour le navigateur ; import et export ; sauvegarde iCloud.

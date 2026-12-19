@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { applyAppearance, applyFont, savedAppearance, savedFont, type Appearance } from "./preferences";
 import { checkForUpdates, updatesEnabled, useUpdater } from "./updater";
-import { showToast } from "aervorn-ui";
+import { errorText, showToast } from "aervorn-ui";
 import { ImportCard } from "./ImportCard";
 import { ExportCard } from "./ExportCard";
 import { CaptureCard } from "./CaptureCard";
@@ -15,7 +15,7 @@ import { getSetting, READER_WIDTHS, recheckVideoTool, resetData, setSetting, use
 type BackupFile = { name: string; size: number; modified: number };
 
 /** Réglages : cartes rangées en colonnes explicites, de hauteurs proches (pas de rangées, qui laissent des trous). */
-export function SettingsScreen({ version }: { version: string }) {
+export function SettingsScreen({ version, onOpenSites }: { version: string; onOpenSites: () => void }) {
   const { t, i18n } = useTranslation();
   const [language, setLanguage] = useState<"system" | "fr" | "en">(() => {
     try {
@@ -27,7 +27,6 @@ export function SettingsScreen({ version }: { version: string }) {
   });
   const [translate, setTranslate] = useState(false);
   const [readerWidth, setReaderWidth] = useState("full");
-  const [trashDays, setTrashDays] = useState("0");
   const [autoArchive, setAutoArchive] = useState(true);
   const [unarchivedClick, setUnarchivedClick] = useState("reader");
   const [adblock, setAdblock] = useState(true);
@@ -42,6 +41,9 @@ export function SettingsScreen({ version }: { version: string }) {
   const [backups, setBackups] = useState<BackupFile[]>([]);
   const [icloudMissing, setIcloudMissing] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
+  // Restauration : nom de la sauvegarde choisie dans la fenêtre (null : fenêtre fermée)
+  const [restoreName, setRestoreName] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const loadBackups = () =>
     invoke<BackupFile[]>("list_backups").then(
       (list) => {
@@ -68,7 +70,6 @@ export function SettingsScreen({ version }: { version: string }) {
     void getSetting("backup_frequency").then((v) => setBackupFrequency(v === "daily" || v === "weekly" ? v : "off"), () => undefined);
     void getSetting("backup_keep").then((v) => setBackupKeep(v && /^\d+$/.test(v) ? v : "7"), () => undefined);
     void loadBackups();
-    void getSetting("trash_days").then((v) => setTrashDays(v && /^\d+$/.test(v) ? v : "0"), () => undefined);
     void getSetting("auto_archive").then((v) => setAutoArchive(v !== "0"), () => undefined);
     void getSetting("unarchived_click").then((v) => setUnarchivedClick(v === "browser" ? "browser" : "reader"), () => undefined);
     void getSetting("video_quality").then((v) => setVideoQuality(v && /^\d+$/.test(v) ? v : "1080"), () => undefined);
@@ -106,25 +107,34 @@ export function SettingsScreen({ version }: { version: string }) {
           </div>
           <div className="setting">
             <span>{t("settings.language")}</span>
-            <select
-              value={language}
-              onChange={(e) => {
-                const v = e.target.value as "system" | "fr" | "en";
-                setLanguage(v);
-                // « Système » : la langue de macOS ; sinon le choix est retenu
-                try {
-                  if (v === "system") localStorage.removeItem("language");
-                  else localStorage.setItem("language", v);
-                } catch {
-                  /* stockage indisponible : le choix vaut pour cette session */
-                }
-                void i18n.changeLanguage(v === "system" ? (navigator.language.startsWith("fr") ? "fr" : "en") : v);
-              }}
-            >
-              <option value="system">{t("settings.languageSystem")}</option>
-              <option value="fr">Français</option>
-              <option value="en">English</option>
-            </select>
+            <div className="segmented" role="group" aria-label={t("settings.language")}>
+              {(
+                [
+                  ["system", t("settings.system")],
+                  ["fr", "Français"],
+                  ["en", "English"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  className={language === v ? "selected" : ""}
+                  aria-pressed={language === v}
+                  onClick={() => {
+                    setLanguage(v);
+                    // « Système » : la langue de macOS ; sinon le choix est retenu
+                    try {
+                      if (v === "system") localStorage.removeItem("language");
+                      else localStorage.setItem("language", v);
+                    } catch {
+                      /* stockage indisponible : le choix vaut pour cette session */
+                    }
+                    void i18n.changeLanguage(v === "system" ? (navigator.language.startsWith("fr") ? "fr" : "en") : v);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="setting">
             <span>{t("settings.uiFont")}</span>
@@ -314,28 +324,14 @@ export function SettingsScreen({ version }: { version: string }) {
               <option value="translated">{t("settings.pageTranslated")}</option>
             </select>
           </div>
-        </section>
-        <section className="settings-card">
-          <h2>{t("settings.trash")}</h2>
           <div className="setting">
             <div>
-              <span>{t("settings.trashDays")}</span>
-              <div className="setting-hint">{t("settings.trashDaysHint")}</div>
+              <span>{t("sites.title")}</span>
+              <div className="setting-hint">{t("sites.settingsHint")}</div>
             </div>
-            <select
-              value={trashDays}
-              onChange={(e) => {
-                setTrashDays(e.target.value);
-                void setSetting("trash_days", e.target.value);
-              }}
-            >
-              <option value="0">{t("settings.trashNever")}</option>
-              {[7, 30, 90].map((d) => (
-                <option key={d} value={String(d)}>
-                  {t("settings.trashAfter", { count: d })}
-                </option>
-              ))}
-            </select>
+            <button className="button" onClick={onOpenSites}>
+              {t("nav.siteManager")}
+            </button>
           </div>
         </section>
         <LinkCheckCard />
@@ -353,8 +349,11 @@ export function SettingsScreen({ version }: { version: string }) {
         <CaptureCard />
         <ExtensionCard />
         <BookmarkletCard />
-        <ImportCard />
-        <ExportCard />
+        <section className="settings-card">
+          <h2>{t("settings.importExport")}</h2>
+          <ImportCard />
+          <ExportCard />
+        </section>
         <section className="settings-card">
           <h2>{t("settings.backup")}</h2>
           <div className="setting">
@@ -408,6 +407,9 @@ export function SettingsScreen({ version }: { version: string }) {
             >
               {t("settings.backupNow")}
             </button>
+            <button className="button" disabled={icloudMissing || backups.length === 0} onClick={() => setRestoreName(backups[0]?.name ?? null)}>
+              {t("settings.backupRestore")}
+            </button>
             <button className="button" disabled={icloudMissing} onClick={() => void invoke("reveal_backups")}>
               {t("settings.backupReveal")}
             </button>
@@ -444,6 +446,47 @@ export function SettingsScreen({ version }: { version: string }) {
           </div>
         </section>
       </div>
+      {restoreName !== null && (
+        <div className="backdrop" onClick={() => !restoring && setRestoreName(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>{t("settings.restoreTitle")}</h3>
+            <p>{t("settings.restoreText")}</p>
+            <label className="field">
+              <span>{t("settings.restoreChoose")}</span>
+              <select className="text-input" value={restoreName} disabled={restoring} onChange={(e) => setRestoreName(e.target.value)}>
+                {backups.map((b) => (
+                  <option key={b.name} value={b.name}>
+                    {new Date(b.modified * 1000).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })} · {(b.size / 1_048_576).toLocaleString(i18n.language, { maximumFractionDigits: 1 })} {i18n.language.startsWith("fr") ? "Mo" : "MB"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="dialog-actions">
+              <button className="button" disabled={restoring} onClick={() => setRestoreName(null)}>
+                {t("links.cancel")}
+              </button>
+              <button
+                className="button danger"
+                disabled={restoring}
+                onClick={() => {
+                  setRestoring(true);
+                  // En cas de réussite, Cairn redémarre
+                  invoke("restore_backup", { name: restoreName })
+                    .catch((e) => {
+                      const code = errorText(e);
+                      showToast(code === "invalid_backup" ? t("settings.restoreInvalid") : code === "safety_backup" ? t("settings.restoreSafetyFailed") : code);
+                      setRestoreName(null);
+                      void loadBackups();
+                    })
+                    .finally(() => setRestoring(false));
+                }}
+              >
+                {t("settings.restoreConfirm")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {resetAsk && (
         <div className="backdrop" onClick={() => setResetAsk(null)}>
           <div className="dialog" onClick={(e) => e.stopPropagation()}>

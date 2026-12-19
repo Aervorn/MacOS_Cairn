@@ -379,16 +379,14 @@ pub fn add_link(app: AppHandle, db: State<Db>, busy: State<Busy>, url: String, f
     Ok(AddResult { link, duplicate: false, restored: false })
 }
 
-/// Condition SQL d'une vue : « inbox », « all », « trash » ou « folder:<id> » (le dossier et tous ses sous-dossiers).
+/// Condition SQL d'une vue : « inbox », « all », « trash » ou « folder:<id> » (les liens rangés directement dans ce dossier, sans ceux de ses sous-dossiers).
 /// Hors corbeille, les liens mis à la corbeille sont toujours exclus.
 fn view_condition(view: &str) -> String {
     if view == "trash" {
         return "deleted_at IS NOT NULL".to_string();
     }
     let cond = if let Some(id) = view.strip_prefix("folder:").and_then(|s| s.parse::<i64>().ok()) {
-        format!(
-            "folder_id IN (WITH RECURSIVE sub(id) AS (SELECT {id} UNION ALL SELECT f.id FROM folders f JOIN sub ON f.parent_id = sub.id) SELECT id FROM sub)"
-        )
+        format!("folder_id = {id}")
     } else if let Some(id) = view.strip_prefix("tag:").and_then(|s| s.parse::<i64>().ok()) {
         format!("id IN (SELECT link_id FROM link_tags WHERE tag_id = {id})")
     } else if view == "inbox" {
@@ -772,6 +770,8 @@ pub(crate) async fn process_link(app: AppHandle, id: i64, url: String, archive: 
             Err(code) => error = Some(code),
         }
     }
+    // Site connecté : sa session ne sert qu'en dernier recours (voir plus bas, navigateur caché)
+    let session = crate::sites::store_for(&app, &url);
     if !file_attempted {
         match download_page(&url, translate_to.as_deref()).await {
             Err(code) => error = Some(code),
@@ -819,30 +819,46 @@ pub(crate) async fn process_link(app: AppHandle, id: i64, url: String, archive: 
     let retry = !file_attempted && !video_site && matches!(error.as_deref(), Some(c) if c == "unreadable" || c.starts_with("http_"));
     if retry {
         eprintln!("[cairn] #{id} : lecture directe sans résultat ({error:?}), essai avec le navigateur caché");
-        let rendered = render_page(&app, id, &url, translate_to.is_some()).await;
-        if let Err(e) = &rendered {
-            eprintln!("[cairn] #{id} : navigateur caché en échec : {e}");
-        }
-        if let Ok((html, href)) = rendered {
-            eprintln!("[cairn] #{id} : HTML reçu du navigateur caché ({} octets)", html.len());
-            let (t, f, i, a) = tauri::async_runtime::spawn_blocking(move || analyze(&html, &href)).await.unwrap_or((None, None, None, None));
-            title = t.or(title);
-            favicon = f.or(favicon);
-            image = i.or(image);
-            if !archive {
-                if title.is_some() {
+        // Navigation privée d'abord : la page vue sans compte est la plus propre (Reddit connecté ajoute publicités et
+        // suggestions, qui faussent l'extraction). La session d'un site connecté ne sert que si cette lecture échoue.
+        let attempts: Vec<Option<[u8; 16]>> = match session {
+            Some(store) => vec![None, Some(store)],
+            None => vec![None],
+        };
+        for attempt in attempts {
+            if attempt.is_some() {
+                eprintln!("[cairn] #{id} : nouvel essai avec la session du site connecté");
+            }
+            let rendered = render_page(&app, id, &url, translate_to.is_some(), attempt).await;
+            if let Err(e) = &rendered {
+                eprintln!("[cairn] #{id} : navigateur caché en échec : {e}");
+            }
+            if let Ok((html, href)) = rendered {
+                eprintln!("[cairn] #{id} : HTML reçu du navigateur caché ({} octets)", html.len());
+                let (t, f, i, a) = tauri::async_runtime::spawn_blocking(move || analyze(&html, &href)).await.unwrap_or((None, None, None, None));
+                title = t.or(title);
+                favicon = f.or(favicon);
+                image = i.or(image);
+                if !archive {
+                    if title.is_some() {
+                        error = None;
+                    }
+                } else if a.is_some() {
                     error = None;
+                    article = a;
+                } else {
+                    eprintln!("[cairn] #{id} : aucun article trouvé dans le HTML rendu");
+                    error = Some("unreadable".to_string());
                 }
-            } else if a.is_some() {
-                error = None;
-                article = a;
-            } else {
-                eprintln!("[cairn] #{id} : aucun article trouvé dans le HTML rendu");
-                error = Some("unreadable".to_string());
+            }
+            if error.is_none() {
+                break;
             }
         }
     }
     eprintln!("[cairn] #{id} : image de couverture = {image:?}, erreur = {error:?}");
+    // Reddit sans image dans le post : une ancienne couverture (souvent une publicité) est retirée
+    let clear_cover = image.is_none() && Url::parse(&url).map(|u| is_reddit(&u)).unwrap_or(false);
     {
         let db = app.state::<Db>();
         let guard = db.0.lock();
@@ -864,6 +880,9 @@ pub(crate) async fn process_link(app: AppHandle, id: i64, url: String, archive: 
                         params![id, a.title, a.byline, a.content, a.text, now()],
                     );
                 }
+            }
+            if clear_cover {
+                let _ = conn.execute("UPDATE links SET image = NULL WHERE id = ?1", params![id]);
             }
             let _ = conn.execute(
                 "UPDATE links SET page_title = COALESCE(?1, page_title), favicon = COALESCE(?2, favicon), image = COALESCE(?5, image), fetched = 1, archive_error = ?4 WHERE id = ?3",
@@ -893,7 +912,154 @@ fn is_video_site(url: &str) -> bool {
 fn analyze(html: &str, base: &str) -> (Option<String>, Option<String>, Option<String>, Option<Extracted>) {
     let Ok(base_url) = Url::parse(base) else { return (None, None, None, None) };
     let (title, favicon, image) = parse_meta(html, &base_url);
+    // Reddit : sa page est faite de composants que l'extraction générique ne sait pas lire
+    if is_reddit(&base_url) {
+        // Couverture : seulement une image du post ; les autres images de la page sont des publicités ou des suggestions
+        return match extract_reddit(html, &base_url) {
+            Some((article, post_image)) => (title, favicon, post_image, Some(article)),
+            None => (title, favicon, None, extract_article(html, base)),
+        };
+    }
     (title, favicon, image, extract_article(html, base))
+}
+
+fn is_reddit(url: &Url) -> bool {
+    url.host_str().map(|h| h == "reddit.com" || h.ends_with(".reddit.com")).unwrap_or(false)
+}
+
+fn escape_html(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// Commentaire Reddit le plus proche qui contient cet élément (l'élément lui-même exclu)
+fn owner_comment<'a>(el: scraper::ElementRef<'a>) -> Option<scraper::ElementRef<'a>> {
+    let mut node = el.parent();
+    while let Some(n) = node {
+        if let Some(e) = scraper::ElementRef::wrap(n) {
+            if e.value().name() == "shreddit-comment" {
+                return Some(e);
+            }
+        }
+        node = n.parent();
+    }
+    None
+}
+
+/// Archive d'une page Reddit : le post (titre, auteur, texte, images) puis les commentaires, imbriqués selon leur
+/// profondeur. Publicités, suggestions et avatars sont ignorés. `None` si la page n'a pas de post reconnaissable.
+fn extract_reddit(html: &str, base: &Url) -> Option<(Extracted, Option<String>)> {
+    let doc = Html::parse_document(html);
+    let sel = |q: &str| Selector::parse(q).ok();
+    let post = doc.select(&sel("shreddit-post")?).next()?;
+    let title = post
+        .value()
+        .attr("post-title")
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .or_else(|| doc.select(&sel("h1")?).next().map(|h| h.text().collect::<String>().trim().to_string()))
+        .unwrap_or_default();
+    let author = post.value().attr("author").map(|a| a.trim().to_string()).filter(|a| !a.is_empty());
+
+    let mut content = String::new();
+    let mut text = String::new();
+    // Texte du post
+    if let Some(body) = sel("div[slot='text-body']").and_then(|s| post.select(&s).next()) {
+        content.push_str(&body.inner_html());
+        text.push_str(&body.text().collect::<Vec<_>>().join(" "));
+        text.push('\n');
+    }
+    // Images du post (photo seule ou galerie), sans doublon
+    let mut images: Vec<String> = Vec::new();
+    if let Some(img_sel) = sel("img") {
+        for img in post.select(&img_sel) {
+            let v = img.value();
+            let Some(src) = v.attr("src").or_else(|| v.attr("data-lazy-src")) else { continue };
+            let src = src.trim().replace("&amp;", "&");
+            if !(src.contains("i.redd.it") || src.contains("preview.redd.it")) {
+                continue;
+            }
+            let Ok(url) = base.join(&src) else { continue };
+            let url = url.to_string();
+            if !images.contains(&url) {
+                images.push(url);
+            }
+        }
+    }
+    for url in &images {
+        content.push_str(&format!("<p><img src=\"{}\" alt=\"\"></p>", escape_html(url)));
+    }
+    // Lien externe partagé par le post
+    if let Some(href) = post.value().attr("content-href").filter(|h| h.starts_with("http") && !h.contains("reddit.com") && !h.contains("redd.it")) {
+        content.push_str(&format!("<p><a href=\"{0}\">{0}</a></p>", escape_html(href)));
+    }
+
+    // Commentaires, dans l'ordre de la page ; un niveau de citation par niveau de profondeur
+    let mut comments = String::new();
+    let mut count = 0;
+    if let (Some(comment_sel), Some(body_sel)) = (sel("shreddit-comment"), sel("div[slot='comment']")) {
+        let mut open = 0usize;
+        for comment in doc.select(&comment_sel).take(500) {
+            let depth: usize = comment.value().attr("depth").and_then(|d| d.parse().ok()).unwrap_or(0).min(8);
+            // Chaque commentaire de premier niveau ouvre un fil (séparé du précédent par une ligne fine)
+            if depth == 0 {
+                while open > 0 {
+                    comments.push_str("</blockquote>");
+                    open -= 1;
+                }
+                if count > 0 {
+                    comments.push_str("</div>");
+                }
+                comments.push_str("<div class=\"rd-thread\">");
+            }
+            while open > depth {
+                comments.push_str("</blockquote>");
+                open -= 1;
+            }
+            while open < depth {
+                comments.push_str("<blockquote>");
+                open += 1;
+            }
+            let who = comment.value().attr("author").unwrap_or("[deleted]");
+            comments.push_str(&format!("<p class=\"rd-author\"><strong>u/{}</strong></p>", escape_html(who)));
+            // Corps du commentaire lui-même, pas celui d'une réponse
+            if let Some(body) = comment.select(&body_sel).find(|b| owner_comment(*b).map(|o| o.id() == comment.id()).unwrap_or(false)) {
+                comments.push_str(&body.inner_html());
+                text.push_str(&body.text().collect::<Vec<_>>().join(" "));
+                text.push('\n');
+            }
+            count += 1;
+        }
+        while open > 0 {
+            comments.push_str("</blockquote>");
+            open -= 1;
+        }
+        if count > 0 {
+            comments.push_str("</div>");
+        }
+    }
+    if count > 0 {
+        content.push_str("<hr>");
+        content.push_str(&comments);
+    }
+    if content.trim().is_empty() {
+        return None;
+    }
+    let text = format!("{title}\n{text}");
+    Some((
+        Extracted {
+            title,
+            byline: author.map(|a| format!("u/{a}")),
+            // Les boutons (« Lire la suite »…) disparaissent avec leur texte
+            content: ammonia::Builder::default()
+                .add_clean_content_tags(&["button"])
+                .add_allowed_classes("div", &["rd-thread"])
+                .add_allowed_classes("p", &["rd-author"])
+                .clean(&content)
+                .to_string(),
+            text,
+        },
+        images.first().cloned(),
+    ))
 }
 
 pub(crate) async fn pause(ms: u64) {
@@ -902,15 +1068,24 @@ pub(crate) async fn pause(ms: u64) {
 
 /// Charge la page dans une fenêtre cachée et sans mémoire (aucun cookie conservé), puis renvoie son HTML
 /// et son adresse finale. Cette fenêtre n'a aucune permission : la page n'accède pas à l'API de Cairn.
-async fn render_page(app: &AppHandle, id: i64, url: &str, translate: bool) -> Result<(String, String), String> {
+/// `session` : espace de navigation d'un site connecté (sinon, navigation privée, sans cookies)
+async fn render_page(app: &AppHandle, id: i64, url: &str, translate: bool, session: Option<[u8; 16]>) -> Result<(String, String), String> {
     let parsed = Url::parse(url).map_err(|_| "invalid".to_string())?;
     let loaded = Arc::new(AtomicUsize::new(0));
     let counter = loaded.clone();
-    let window = WebviewWindowBuilder::new(app, format!("archiver-{id}"), WebviewUrl::External(parsed))
+    let builder = WebviewWindowBuilder::new(app, format!("archiver-{id}"), WebviewUrl::External(parsed));
+    let builder = match session {
+        Some(store) => builder.profile_identifier(store),
+        None => builder.incognito(true),
+    };
+    let window = builder
         .visible(false)
-        .incognito(true)
         .focused(false)
         .inner_size(1280.0, 900.0)
+        // Une boîte de message du site (alert, confirm, prompt) ou une nouvelle fenêtre (window.open) s'afficherait
+        // à l'écran : dans ce navigateur caché, elles sont neutralisées
+        .initialization_script("window.alert = function () {}; window.confirm = function () { return false; }; window.prompt = function () { return null; }; window.open = function () { return null; };")
+        .on_new_window(|_url, _features| tauri::webview::NewWindowResponse::Deny)
         .on_page_load(move |_w, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished) {
                 counter.fetch_add(1, Ordering::SeqCst);

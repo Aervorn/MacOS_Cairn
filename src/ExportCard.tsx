@@ -28,8 +28,7 @@ export function ExportCard() {
   };
 
   return (
-    <section className="settings-card">
-      <h2>{t("exportAll.title")}</h2>
+    <>
       <div className="setting">
         <div>
           <span>{t("exportAll.label")}</span>
@@ -43,6 +42,6 @@ export function ExportCard() {
           {t("exportAll.run")}
         </button>
       </div>
-    </section>
+    </>
   );
 }

@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { ArchiveX, ChevronLeft, Copy, Highlighter, ChevronRight, ExternalLink, Film, Hash, Home, Tags as TagsIcon, Inbox, Library, RefreshCw, Search, Settings as SettingsIcon, Trash2, X } from "lucide-react";
+import { ArchiveX, ChevronLeft, Copy, Highlighter, ChevronRight, ExternalLink, Film, Hash, Home, KeyRound, Tags as TagsIcon, Inbox, Library, RefreshCw, Search, Settings as SettingsIcon, Trash2, X } from "lucide-react";
 import { errorText, Keys, showToast, Toaster } from "aervorn-ui";
 import { checkForUpdates, updatesEnabled, useUpdater } from "./updater";
 import { SettingsScreen } from "./SettingsScreen";
@@ -16,6 +16,8 @@ import { AboutDialog } from "./AboutDialog";
 import { ReaderScreen } from "./ReaderScreen";
 import { HomeScreen } from "./HomeScreen";
 import { FoldersNav, FolderGlyph } from "./FoldersNav";
+import { SitesScreen } from "./SitesScreen";
+import { TrashCard } from "./TrashCard";
 import { ModeSwitch } from "./ModeSwitch";
 import { FilterMenu } from "./FilterMenu";
 import { activeCount, applyFilters, NO_FILTERS, type Filters } from "./filters";
@@ -26,11 +28,11 @@ import { SortSwitch, type SortDir, type SortKey } from "./SortSwitch";
 import { TagsScreen } from "./TagsScreen";
 import { archiveLink, deleteArchives, downloadVideo, emptyTrash, getSetting, importFiles, isVideoSite, openLink, openUrl, setRead, setSetting, useFolders, useDuplicates, useLinks, useTags, useVideoTool, type Link, type ViewMode } from "./links";
 
-type Screen = "home" | "inbox" | "library" | "trash" | "settings" | "tagmanager" | "duplicates" | `folder:${number}` | `tag:${number}`;
+type Screen = "home" | "inbox" | "library" | "trash" | "settings" | "tagmanager" | "sitemanager" | "duplicates" | `folder:${number}` | `tag:${number}`;
 
 export default function App() {
   const { t, i18n } = useTranslation();
-  // Le menu de macOS suit la langue de l'interface
+  // Le menu de macOS et les notifications suivent la langue de l'interface
   useEffect(() => {
     void invoke("set_menu_language", { language: i18n.language }).catch(() => undefined);
   }, [i18n.language]);
@@ -108,7 +110,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [query]);
   // Écrans qui ne sont pas une liste de liens
-  const special = screen === "settings" || screen === "tagmanager" || screen === "duplicates";
+  const special = screen === "settings" || screen === "tagmanager" || screen === "sitemanager" || screen === "duplicates";
   const { links: rawLinks, counts, reload: reloadLinks } = useLinks(special ? "inbox" : search.trim() && everywhere ? "library" : screen === "home" ? "library" : screen, search);
   // Pendant une recherche, l'ordre de pertinence prévaut ; sinon, tri choisi par l'utilisateur
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -171,7 +173,7 @@ export default function App() {
       if (e.metaKey && e.key === "f") {
         e.preventDefault();
         setReading(null);
-        setScreen((s) => (s === "settings" || s === "tagmanager" ? "home" : s));
+        setScreen((s) => (s === "settings" || s === "tagmanager" || s === "sitemanager" ? "home" : s));
         setTimeout(() => searchInput.current?.focus(), 0);
       }
       if (e.key === "Escape") setReading(null);
@@ -318,6 +320,10 @@ export default function App() {
             folders={folders}
             selectedId={folderId}
             onSelect={(id) => go(`folder:${id}`)}
+            onCreated={(id) => {
+              // Pendant la lecture d'un lien, on reste sur le lien ; sinon on ouvre le nouveau dossier
+              if (!reading) go(`folder:${id}`);
+            }}
             onChanged={reload}
             onDeleted={(id) => {
               if (id === folderId) go("inbox");
@@ -342,6 +348,10 @@ export default function App() {
           )}
         </nav>
         <div className="sidebar-footer">
+          <button className={`nav footer${screen === "sitemanager" ? " selected" : ""}`} onClick={() => go("sitemanager")}>
+            <KeyRound size={15} strokeWidth={1.75} />
+            <span className="nav-label">{t("nav.siteManager")}</span>
+          </button>
           <button className={`nav footer${screen === "tagmanager" ? " selected" : ""}`} onClick={() => go("tagmanager")}>
             <TagsIcon size={15} strokeWidth={1.75} />
             <span className="nav-label">{t("nav.tagManager")}</span>
@@ -373,7 +383,7 @@ export default function App() {
       </aside>
       <main className="main">
         <header className="header" data-tauri-drag-region>
-          {current && screen !== "settings" && screen !== "tagmanager" ? (
+          {current && screen !== "settings" && screen !== "tagmanager" && screen !== "sitemanager" ? (
             <>
               <button className="icon-button" title={t("reader.back")} onClick={() => setReading(null)}>
                 <ChevronLeft size={16} strokeWidth={1.75} />
@@ -387,7 +397,7 @@ export default function App() {
               )}
               <button className="button" onClick={() => void archiveLink(current.id)}>
                 <RefreshCw size={14} strokeWidth={1.75} />
-                {t("reader.rearchive")}
+                {t(current.archived ? "reader.rearchive" : "links.archiveNow")}
               </button>
               {current.archived && (
                 <button
@@ -428,6 +438,8 @@ export default function App() {
                 </>
               ) : screen === "settings" ? (
                 t("settings.title")
+              ) : screen === "sitemanager" ? (
+                t("sites.title")
               ) : screen === "tagmanager" ? (
                 t("tags.title")
               ) : screen === "duplicates" ? (
@@ -476,11 +488,6 @@ export default function App() {
               )}
             </label>
           )}
-          {screen === "trash" && !current && counts.trash > 0 && (
-            <button className="button danger" onClick={() => setEmptyAsk(true)}>
-              {t("trash.empty")}
-            </button>
-          )}
           {emptyAsk && (
             <div className="backdrop" onClick={() => setEmptyAsk(false)}>
               <div className="dialog" onClick={(e) => e.stopPropagation()}>
@@ -513,7 +520,9 @@ export default function App() {
         </header>
         <div className="content">
           {screen === "settings" ? (
-            <SettingsScreen version={version} />
+            <SettingsScreen version={version} onOpenSites={() => go("sitemanager")} />
+          ) : screen === "sitemanager" ? (
+            <SitesScreen />
           ) : screen === "tagmanager" ? (
             <TagsScreen tags={tags} onChanged={reload} />
           ) : current ? (
@@ -523,7 +532,10 @@ export default function App() {
           ) : isHome ? (
             <HomeScreen links={rawLinks} counts={counts} folders={folders} tags={tags} onOpen={(l) => void openFromHome(l)} onInbox={() => { setFilters({ ...NO_FILTERS, read: "no" }); go("inbox"); }} onLibrary={() => go("library")} onChange={reload} />
           ) : (
-            <LinksScreen display={display} mode={mode} view={screen === "home" ? "library" : screen} query={search.trim()} folders={folders} tags={tags} onOpenTag={(id) => go(`tag:${id}`)} links={links} filtered={activeCount(filters) > 0 && rawLinks.length > 0} onResetFilters={() => setFilters(NO_FILTERS)} onChange={reload} onRead={setReading} />
+            <>
+              {screen === "trash" && <TrashCard count={counts.trash} onEmpty={() => setEmptyAsk(true)} />}
+              <LinksScreen display={display} mode={mode} view={screen === "home" ? "library" : screen} query={search.trim()} folders={folders} tags={tags} onOpenTag={(id) => go(`tag:${id}`)} links={links} filtered={activeCount(filters) > 0 && rawLinks.length > 0} onResetFilters={() => setFilters(NO_FILTERS)} onChange={reload} onRead={setReading} />
+            </>
           )}
         </div>
       </main>

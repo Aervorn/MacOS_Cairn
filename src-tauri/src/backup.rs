@@ -2,7 +2,7 @@
 //! à la demande ou automatiquement (tous les jours ou toutes les semaines), avec un nombre de sauvegardes conservées.
 
 use crate::links::{pause, Db};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -110,6 +110,50 @@ pub fn backup_now(db: State<Db>) -> Result<(), String> {
 #[tauri::command]
 pub fn list_backups() -> Result<Vec<BackupFile>, String> {
     Ok(files(&backup_dir()?))
+}
+
+/// Remplace toute la base par une sauvegarde, puis relance Cairn.
+/// L'état actuel est d'abord sauvegardé : une restauration se rattrape en restaurant cette sauvegarde-là.
+/// Erreurs : « invalid_backup » (fichier illisible ou qui ne vient pas de Cairn), « safety_backup » (la sauvegarde
+/// de l'état actuel a échoué : rien n'est remplacé).
+#[tauri::command]
+pub async fn restore_backup(app: AppHandle, name: String) -> Result<(), String> {
+    if !is_backup(&name) || name.contains('/') || name.contains("..") {
+        return Err("invalid_backup".into());
+    }
+    let source = backup_dir()?.join(&name);
+    // La sauvegarde doit être une base SQLite intacte, avec la table des liens
+    {
+        let check = Connection::open_with_flags(&source, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| "invalid_backup".to_string())?;
+        let intact: String = check.query_row("PRAGMA quick_check", [], |r| r.get(0)).map_err(|_| "invalid_backup".to_string())?;
+        let has_links: i64 = check
+            .query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'links'", [], |r| r.get(0))
+            .map_err(|_| "invalid_backup".to_string())?;
+        if intact != "ok" || has_links == 0 {
+            return Err("invalid_backup".into());
+        }
+    }
+    // Copie mise de côté avant la sauvegarde de l'état actuel, qui peut supprimer les plus anciennes
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let live = dir.join("cairn.db");
+    let staged = dir.join("cairn.db.restoring");
+    std::fs::copy(&source, &staged).map_err(|e| e.to_string())?;
+    let db = app.state::<Db>();
+    let mut conn = db.0.lock().map_err(|e| e.to_string())?;
+    if let Err(e) = make_backup(&conn) {
+        let _ = std::fs::remove_file(&staged);
+        eprintln!("[cairn] restauration annulée, sauvegarde de l'état actuel impossible : {e}");
+        return Err("safety_backup".into());
+    }
+    // La base ouverte est fermée (une base vide en mémoire prend sa place jusqu'à la relance), puis remplacée
+    let placeholder = Connection::open_in_memory().map_err(|e| e.to_string())?;
+    drop(std::mem::replace(&mut *conn, placeholder));
+    for extra in ["cairn.db-wal", "cairn.db-shm"] {
+        let _ = std::fs::remove_file(dir.join(extra));
+    }
+    std::fs::rename(&staged, &live).map_err(|e| e.to_string())?;
+    drop(conn);
+    app.restart();
 }
 
 /// Ouvre le dossier des sauvegardes dans le Finder

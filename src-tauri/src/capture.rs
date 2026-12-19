@@ -57,7 +57,25 @@ pub fn set_capture_shortcut(app: AppHandle, db: State<Db>, accelerator: String) 
     links::set_setting(db, "capture_shortcut".to_string(), accelerator)
 }
 
+/// Langue de l'interface, transmise par la page (`set_menu_language`) : 0 = pas encore connue, 1 = français, 2 = anglais
+static UI_LANGUAGE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+pub(crate) fn set_ui_language(language: &str) {
+    let code = if language.starts_with("fr") { 1 } else { 2 };
+    UI_LANGUAGE.store(code, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Langue des notifications : celle de l'interface, sinon (avant que la page ne l'ait transmise) celle de macOS
 pub(crate) fn french() -> bool {
+    match UI_LANGUAGE.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => true,
+        2 => false,
+        _ => system_french(),
+    }
+}
+
+/// Langue de macOS
+pub(crate) fn system_french() -> bool {
     std::process::Command::new("defaults")
         .args(["read", "-g", "AppleLanguages"])
         .output()
@@ -66,7 +84,9 @@ pub(crate) fn french() -> bool {
 }
 
 fn notify(app: &AppHandle, body: &str) {
-    let _ = app.notification().builder().title("Cairn").body(body).show();
+    if let Err(e) = app.notification().builder().title("Cairn").body(body).show() {
+        eprintln!("[cairn] notification non affichée : {e}");
+    }
 }
 
 fn capture(app: &AppHandle) {

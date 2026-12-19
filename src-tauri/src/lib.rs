@@ -14,6 +14,7 @@ mod links;
 mod live;
 mod menu;
 mod pdf;
+mod sites;
 mod stats;
 mod tags;
 mod video;
@@ -45,14 +46,16 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // Seule la fenêtre principale garde sa taille et sa position : le plugin afficherait sinon toute nouvelle fenêtre,
+        // y compris celle, cachée, qui lit les pages à archiver
+        .plugin(tauri_plugin_window_state::Builder::default().with_filter(|label| label == "main").build())
         .plugin(tauri_plugin_notification::init())
         .plugin(capture::plugin())
         .plugin(tauri_plugin_deep_link::init())
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .setup(|app| {
             // En attendant la langue de l'interface (`set_menu_language`), celle de macOS
-            menu::install(app.handle(), if capture::french() { "fr" } else { "en" });
+            menu::install(app.handle(), if capture::system_french() { "fr" } else { "en" });
             let conn = links::open_db(app.handle())?;
             app.manage(links::Db(Mutex::new(conn)));
             app.manage(links::Busy::default());
@@ -112,6 +115,7 @@ pub fn run() {
             live::live_open,
             live::live_bounds,
             live::live_close,
+            live::live_visible,
             links::open_url,
             links::save_text_file,
             links::print_page,
@@ -121,6 +125,11 @@ pub fn run() {
             backup::backup_now,
             backup::list_backups,
             backup::reveal_backups,
+            backup::restore_backup,
+            sites::list_login_sites,
+            sites::site_login,
+            sites::site_logout,
+            sites::site_remove,
             links::get_archive,
             links::archive_link,
             links::archive_status,
@@ -131,6 +140,7 @@ pub fn run() {
             folders::update_folder,
             folders::delete_folder,
             folders::set_link_folder,
+            folders::icns_to_png,
             bridge::bridge_info,
             bridge::reveal_extension,
             menu::set_menu_language,

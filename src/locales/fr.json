@@ -1,4 +1,10 @@
 {
+  "contextMenu": {
+    "cut": "Couper",
+    "copy": "Copier",
+    "paste": "Coller",
+    "selectAll": "Tout sélectionner"
+  },
   "app": {
     "name": "Cairn",
     "pitch": "Tes liens web, rangés, annotés et archivés en local.",
@@ -15,6 +21,7 @@
     "folders": "Dossiers",
     "tags": "Tags",
     "tagManager": "Gérer les tags",
+    "siteManager": "Gérer les sites",
     "collapse": "Replier",
     "expand": "Déplier",
     "trash": "Corbeille",
@@ -62,6 +69,7 @@
     "trashAfter_one": "Après {{count}} jour",
     "trashAfter_other": "Après {{count}} jours",
     "backup": "Sauvegarde iCloud",
+    "importExport": "Import / Export",
     "backupFrequency": "Sauvegarde automatique",
     "backupHint": "Une copie de toute ta base dans iCloud Drive, dossier Cairn › Sauvegardes.",
     "backupNoIcloud": "iCloud Drive est introuvable : active-le dans Réglages Système › iCloud.",
@@ -75,6 +83,13 @@
     "backupReveal": "Afficher",
     "backupDone": "Sauvegarde effectuée",
     "backupFailed": "La sauvegarde a échoué",
+    "backupRestore": "Restaurer…",
+    "restoreTitle": "Restaurer une sauvegarde",
+    "restoreText": "Toutes les données actuelles de Cairn (liens, dossiers, tags, notes, réglages) seront remplacées par celles de la sauvegarde choisie. L'état actuel est d'abord sauvegardé, puis Cairn redémarre.",
+    "restoreChoose": "Sauvegarde",
+    "restoreConfirm": "Restaurer et redémarrer",
+    "restoreInvalid": "Cette sauvegarde est illisible ou ne vient pas de Cairn.",
+    "restoreSafetyFailed": "La sauvegarde de l'état actuel a échoué : rien n'a été restauré.",
     "autoArchive": "Archivage automatique",
     "autoArchiveHint": "Récupère la version lisible dès qu'un lien est ajouté. Désactivé, seuls le titre, l'icône et l'image sont récupérés.",
     "autoArchiveOn": "Activé",
@@ -117,14 +132,13 @@
     "toolBrew": "Elle nécessite Homebrew (brew.sh). Ensuite, clique sur « Vérifier à nouveau ».",
     "toolRecheck": "Vérifier à nouveau",
     "videoQualityHint": "Au-delà de 720p, ffmpeg est nécessaire.",
-    "language": "Langue",
-    "languageSystem": "Langue de macOS"
+    "language": "Langue"
   },
   "about": {
     "title": "À propos de Cairn",
     "pitch": "Tes liens, tes fichiers et une copie lisible de chaque page, rangés sur ton Mac.",
     "localTitle": "Tes données restent sur ton Mac",
-    "localText": "Pas de compte, pas de télémétrie. Cairn ne se connecte qu'aux pages que tu enregistres (titre, image, version lisible, vérification des liens morts) et à GitHub pour les mises à jour. L'extension de navigateur ne parle qu'à Cairn, sur ton Mac.",
+    "localText": "Pas de compte, pas de télémétrie. Cairn ne se connecte qu'aux pages que tu enregistres (titre, image, version lisible, vérification des liens morts), aux sites auxquels tu te connectes dans Cairn, et à GitHub pour les mises à jour. L'extension de navigateur ne parle qu'à Cairn, sur ton Mac.",
     "credits": "Créé par Aervorn, avec l'aide de Claude.",
     "stack": "Fait avec Tauri, Rust et React · Mises à jour : plugin updater de Tauri",
     "source": "Code source sur GitHub"
@@ -137,6 +151,7 @@
     "duplicate": "Ce lien est déjà enregistré",
     "restoredFromTrash": "Ce lien était dans la corbeille, il a été restauré",
     "invalid": "Cette adresse web n'est pas valable.",
+    "noUrlInClipboard": "Aucune adresse web dans le presse-papiers.",
     "open": "Ouvrir dans le navigateur",
     "rename": "Renommer",
     "renamed": "Renommé",
@@ -267,6 +282,26 @@
     "group_7": "Objets",
     "group_8": "Symboles",
     "group_9": "Drapeaux"
+  },
+  "sites": {
+    "title": "Sites connectés",
+    "hint": "Connecte-toi une fois à un site dans Cairn pour archiver ses pages réservées aux membres (Reddit…). Seuls les cookies du site sont gardés, dans un espace à part ; Cairn ne voit pas ton mot de passe.",
+    "settingsHint": "Pour archiver les pages réservées aux membres (Reddit…).",
+    "add": "Ajouter un site",
+    "addTitle": "Ajouter un site",
+    "addText": "Saisis l'adresse du site (par exemple reddit.com). Une fenêtre s'ouvre : connecte-toi normalement, puis ferme-la.",
+    "field": "Site",
+    "login": "Se connecter",
+    "logout": "Se déconnecter",
+    "connected": "Connecté",
+    "disconnected": "Déconnecté",
+    "remove": "Supprimer le site",
+    "removeTitle": "Supprimer ce site ?",
+    "removeText": "Les cookies de {{site}} seront effacés et le site retiré de la liste. Ses pages seront de nouveau archivées sans connexion.",
+    "empty": "Aucun site connecté",
+    "emptyHint": "Ajoute un site pour archiver ses pages réservées aux membres.",
+    "windowTitle": "Connexion à {{site}}",
+    "invalid": "Cette adresse n'est pas celle d'un site."
   },
   "tags": {
     "title": "Gérer les tags",

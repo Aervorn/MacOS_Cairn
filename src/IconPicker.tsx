@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImagePlus, Search } from "lucide-react";
@@ -42,26 +43,86 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (icon
     return rows.filter((r) => r[2] === group);
   }, [rows, query, group]);
 
-  // L'image choisie est recadrée au carré et réduite à 64 px : elle reste légère dans la base
-  const pickImage = (f: File) => {
-    setError("");
-    const url = URL.createObjectURL(f);
+  // L'image choisie est réduite à 64 px : elle reste légère dans la base. Une photo est recadrée au carré ;
+  // un SVG est redimensionné en entier, sans recadrage.
+  const drawIcon = (src: string, isSvg: boolean, done: () => void) => {
     const img = new Image();
     img.onload = () => {
       const size = 64;
       const canvas = document.createElement("canvas");
       canvas.width = size;
       canvas.height = size;
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      canvas.getContext("2d")?.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
-      URL.revokeObjectURL(url);
+      const ctx = canvas.getContext("2d");
+      const w = img.naturalWidth || size;
+      const h = img.naturalHeight || size;
+      if (isSvg) {
+        const scale = size / Math.max(w, h);
+        ctx?.drawImage(img, (size - w * scale) / 2, (size - h * scale) / 2, w * scale, h * scale);
+      } else {
+        const side = Math.min(w, h);
+        ctx?.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+      }
+      done();
       onChange(canvas.toDataURL("image/png"));
     };
     img.onerror = () => {
-      URL.revokeObjectURL(url);
+      done();
       setError(t("iconPicker.imageError"));
     };
-    img.src = url;
+    img.src = src;
+  };
+
+  // Un SVG n'a pas toujours de taille (seulement une « viewBox ») ou en a une qui ne correspond pas à son dessin :
+  // on lui donne une viewBox et une taille fixes pour qu'il soit dessiné en entier
+  const fixSvg = (text: string): string | null => {
+    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+    const svg = doc.documentElement;
+    if (svg.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return null;
+    const num = (v: string | null) => {
+      const n = parseFloat(v ?? "");
+      return Number.isFinite(n) && n > 0 && !(v ?? "").trim().endsWith("%") ? n : null;
+    };
+    let box = (svg.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+    if (box.length !== 4 || box.some((n) => !Number.isFinite(n)) || box[2] <= 0 || box[3] <= 0) {
+      const w = num(svg.getAttribute("width"));
+      const h = num(svg.getAttribute("height"));
+      if (!w || !h) return text;
+      box = [0, 0, w, h];
+      svg.setAttribute("viewBox", box.join(" "));
+    }
+    const scale = 256 / Math.max(box[2], box[3]);
+    svg.setAttribute("width", String(box[2] * scale));
+    svg.setAttribute("height", String(box[3] * scale));
+    if (!svg.getAttribute("xmlns")) svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    return new XMLSerializer().serializeToString(svg);
+  };
+
+  const pickImage = (f: File) => {
+    setError("");
+    const isSvg = f.type === "image/svg+xml" || f.name.toLowerCase().endsWith(".svg");
+    if (isSvg) {
+      void f.text().then((text) => {
+        const fixed = fixSvg(text);
+        if (fixed === null) return setError(t("iconPicker.imageError"));
+        const url = URL.createObjectURL(new Blob([fixed], { type: "image/svg+xml" }));
+        drawIcon(url, true, () => URL.revokeObjectURL(url));
+      });
+      return;
+    }
+    // Icône macOS : convertie en PNG par l'app, la vue web ne sait pas lire ce format
+    if (f.name.toLowerCase().endsWith(".icns")) {
+      void f
+        .arrayBuffer()
+        .then((bytes) => invoke<ArrayBuffer>("icns_to_png", new Uint8Array(bytes)))
+        .then((png) => {
+          const url = URL.createObjectURL(new Blob([png], { type: "image/png" }));
+          drawIcon(url, true, () => URL.revokeObjectURL(url));
+        })
+        .catch(() => setError(t("iconPicker.imageError")));
+      return;
+    }
+    const url = URL.createObjectURL(f);
+    drawIcon(url, false, () => URL.revokeObjectURL(url));
   };
 
   return (
@@ -124,7 +185,7 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (icon
           <input
             ref={file}
             type="file"
-            accept="image/*"
+            accept="image/*,.icns"
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];

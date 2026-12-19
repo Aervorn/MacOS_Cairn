@@ -38,9 +38,15 @@ pub async fn live_open(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f
     let blocker = crate::links::setting(&app, "adblock").as_deref() != Some("0");
     // Avec le bloqueur, la vue démarre vide : les règles sont installées avant le chargement de la page
     let start = if blocker { Url::parse("about:blank").map_err(|e| e.to_string())? } else { parsed.clone() };
+    let builder = WebviewBuilder::new(label, WebviewUrl::External(start));
+    // Site connecté : la page s'ouvre avec la session du site (son espace de cookies, voir `sites.rs`)
+    let builder = match crate::sites::store_for(&app, parsed.as_str()) {
+        Some(store) => builder.profile_identifier(store),
+        None => builder,
+    };
     let webview = window
         .add_child(
-            WebviewBuilder::new(label, WebviewUrl::External(start)),
+            builder,
             LogicalPosition::new(x, y),
             LogicalSize::new(w.max(1.0), h.max(1.0)),
         )
@@ -90,6 +96,19 @@ pub async fn live_bounds(app: AppHandle, x: f64, y: f64, w: f64, h: f64) -> Resu
         if label.starts_with(PREFIX) {
             webview.set_position(LogicalPosition::new(x, y)).map_err(|e| e.to_string())?;
             webview.set_size(LogicalSize::new(w.max(1.0), h.max(1.0))).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// Masque ou réaffiche la vue : une vue web native passe toujours devant l'interface, elle est donc masquée
+/// tant qu'une fenêtre de dialogue est ouverte.
+#[tauri::command]
+pub async fn live_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    for (label, webview) in app.webviews() {
+        if label.starts_with(PREFIX) {
+            let result = if visible { webview.show() } else { webview.hide() };
+            result.map_err(|e| e.to_string())?;
         }
     }
     Ok(())

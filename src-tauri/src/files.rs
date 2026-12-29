@@ -2,10 +2,11 @@
 //! Ils sont copiés dans le dossier `files` des données de l'app (hors de la base, donc hors de la sauvegarde iCloud).
 
 use crate::links::{setting, Db};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::Serialize;
+use std::collections::HashMap;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use url::Url;
@@ -93,16 +94,19 @@ pub fn dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-pub(crate) fn remove_files_of(app: &AppHandle, id: i64) {
-    let Ok(dir) = dir(app) else { return };
+/// Met en place le fichier reçu (`{id}.{ext}`), puis retire l'ancienne copie et sa miniature.
+/// Dans cet ordre : si la mise en place échoue, l'ancienne copie est intacte.
+pub(crate) fn replace_file(folder: &Path, id: i64, received: &Path, ext: &str) -> std::io::Result<()> {
+    let target = format!("{id}.{ext}");
+    std::fs::rename(received, folder.join(&target))?;
     let prefix = format!("{id}.");
-    if let Ok(entries) = std::fs::read_dir(dir) {
-        for entry in entries.flatten() {
-            if entry.file_name().to_string_lossy().starts_with(&prefix) {
-                let _ = std::fs::remove_file(entry.path());
-            }
+    for entry in std::fs::read_dir(folder)?.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with(&prefix) && name != target {
+            let _ = std::fs::remove_file(entry.path());
         }
     }
+    Ok(())
 }
 
 pub(crate) fn store(app: &AppHandle, id: i64, name: &str, mime: &str, size: i64, kind: &str, ext: &str) {
@@ -164,9 +168,8 @@ async fn fetch_reqwest(app: &AppHandle, id: i64, url: &str) -> Result<Option<(St
     }
     let ext = url_ext.filter(|e| kind_for_ext(e).is_some()).unwrap_or_else(|| ext_for_mime(&mime));
     let folder = dir(app)?;
-    remove_files_of(app, id);
-    let target = folder.join(format!("{id}.{ext}"));
-    let partial = folder.join(format!("{id}.{ext}.partial"));
+    // Nom à part : l'ancienne copie (`{id}.…`) reste en place jusqu'à ce que la nouvelle soit complète
+    let partial = folder.join(format!("tmp-{id}.partial"));
     let mut file = std::fs::File::create(&partial).map_err(|e| e.to_string())?;
     let mut total: u64 = 0;
     loop {
@@ -200,7 +203,7 @@ async fn fetch_reqwest(app: &AppHandle, id: i64, url: &str) -> Result<Option<(St
         let _ = std::fs::remove_file(&partial);
         return Err("incomplete".into());
     }
-    std::fs::rename(&partial, &target).map_err(|e| e.to_string())?;
+    replace_file(&folder, id, &partial, &ext).map_err(|e| e.to_string())?;
     let name = final_url
         .path_segments()
         .and_then(|s| s.last().map(percent_decode))
@@ -270,8 +273,7 @@ async fn fetch_curl(app: &AppHandle, id: i64, url: &str) -> Result<Option<(Strin
         let _ = std::fs::remove_file(&partial);
         return Err("incomplete".into());
     }
-    remove_files_of(app, id);
-    std::fs::rename(&partial, folder.join(format!("{id}.{ext}"))).map_err(|e| e.to_string())?;
+    replace_file(&folder, id, &partial, &ext).map_err(|e| e.to_string())?;
     let name = display_name(&final_url, &ext);
     store(app, id, &name, &mime, total as i64, kind, &ext);
     Ok(Some((name, kind)))
@@ -605,9 +607,87 @@ pub fn backfill_thumbnails(app: &AppHandle) {
     }
 }
 
+// ---------- Restauration d'une sauvegarde ----------
+//
+// Les fichiers ne sont pas dans les sauvegardes. Ceux que la base restaurée ne connaît pas sont mis de côté dans
+// `files-aside`, un dossier par fichier : `{id}-{saved_at}`. Ils reviennent si l'on restaure une sauvegarde qui les connaît.
+
+/// Copie de la base d'avant la restauration : sa présence indique qu'il reste des fichiers à ranger
+pub(crate) const REPLACED_DB: &str = "cairn.db.replaced";
+const ASIDE: &str = "files-aside";
+
+/// Fichiers connus d'une base : numéro du lien → (date d'enregistrement, extension, adresse du lien)
+fn known_files(conn: &Connection) -> rusqlite::Result<HashMap<i64, (i64, String, String)>> {
+    let mut stmt = conn.prepare("SELECT f.link_id, f.saved_at, f.ext, l.norm_url FROM files f JOIN links l ON l.id = f.link_id")?;
+    let rows = stmt.query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?))))?;
+    rows.collect()
+}
+
+/// Déplace tous les fichiers d'un lien (le fichier et sa miniature) d'un dossier à un autre
+fn move_files(id: i64, from: &Path, to: &Path) -> std::io::Result<()> {
+    let prefix = format!("{id}.");
+    for entry in std::fs::read_dir(from)?.flatten() {
+        let name = entry.file_name();
+        if name.to_string_lossy().starts_with(&prefix) {
+            std::fs::create_dir_all(to)?;
+            std::fs::rename(entry.path(), to.join(name))?;
+        }
+    }
+    Ok(())
+}
+
+/// Après une restauration : met de côté les fichiers que la base restaurée ne connaît pas, et ramène ceux qu'elle connaît.
+/// Sans effet s'il n'y a rien à ranger. Interrompu, le rangement reprend au lancement suivant.
+pub(crate) fn settle_restore(data: &Path, conn: &Connection) -> Result<(), String> {
+    let marker = data.join(REPLACED_DB);
+    if !marker.exists() {
+        return Ok(());
+    }
+    let folder = data.join("files");
+    let aside = data.join(ASIDE);
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let before = {
+        let old = Connection::open_with_flags(&marker, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| e.to_string())?;
+        known_files(&old).map_err(|e| e.to_string())?
+    };
+    let now = known_files(conn).map_err(|e| e.to_string())?;
+    for (id, (saved_at, ext, url)) in &before {
+        // Reste en place : le même fichier, ou une copie plus récente du même lien. Le numéro seul ne suffit pas :
+        // la base restaurée peut l'avoir donné à un autre lien.
+        let stays = now.get(id).is_some_and(|(s, e, u)| {
+            u == url && e == ext && (s == saved_at || !aside.join(format!("{id}-{s}")).exists())
+        });
+        let place = aside.join(format!("{id}-{saved_at}"));
+        // Déjà mis de côté lors d'un rangement interrompu : ce qui est dans `files` est alors le fichier ramené
+        if !stays && !place.join(format!("{id}.{ext}")).exists() {
+            move_files(*id, &folder, &place).map_err(|e| e.to_string())?;
+        }
+    }
+    for (id, (saved_at, ..)) in &now {
+        let place = aside.join(format!("{id}-{saved_at}"));
+        if place.is_dir() {
+            move_files(*id, &place, &folder).map_err(|e| e.to_string())?;
+            let _ = std::fs::remove_dir(&place);
+        }
+    }
+    let _ = std::fs::remove_dir(&aside); // seulement s'il est vide
+    std::fs::remove_file(&marker).map_err(|e| e.to_string())
+}
+
+/// Efface les fichiers mis de côté (« Supprimer définitivement » dans la zone de danger)
+pub(crate) fn clear_aside(app: &AppHandle) {
+    if let Ok(data) = app.path().app_data_dir() {
+        let _ = std::fs::remove_dir_all(data.join(ASIDE));
+    }
+}
+
 /// Supprime du disque les fichiers dont le lien n'existe plus (lien supprimé définitivement, corbeille vidée…)
 pub fn sweep(app: &AppHandle) {
     let Ok(folder) = dir(app) else { return };
+    // Restauration dont les fichiers ne sont pas encore rangés : ne rien effacer
+    if folder.with_file_name(REPLACED_DB).exists() {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(folder) else { return };
     let db = app.state::<Db>();
     let Ok(conn) = db.0.lock() else { return };

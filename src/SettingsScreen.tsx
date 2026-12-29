@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { applyAppearance, applyFont, savedAppearance, savedFont, type Appearance } from "./preferences";
-import { checkForUpdates, updatesEnabled, useUpdater } from "./updater";
-import { errorText, showToast } from "aervorn-ui";
+import { updater } from "./updater";
+import { errorText, showToast, UpdateSettings } from "aervorn-ui";
 import { ImportCard } from "./ImportCard";
 import { ExportCard } from "./ExportCard";
 import { CaptureCard } from "./CaptureCard";
@@ -15,7 +15,7 @@ import { getSetting, READER_WIDTHS, recheckVideoTool, resetData, setSetting, use
 type BackupFile = { name: string; size: number; modified: number };
 
 /** Réglages : cartes rangées en colonnes explicites, de hauteurs proches (pas de rangées, qui laissent des trous). */
-export function SettingsScreen({ version, onOpenSites }: { version: string; onOpenSites: () => void }) {
+export function SettingsScreen({ onOpenSites }: { onOpenSites: () => void }) {
   const { t, i18n } = useTranslation();
   const [language, setLanguage] = useState<"system" | "fr" | "en">(() => {
     try {
@@ -63,7 +63,6 @@ export function SettingsScreen({ version, onOpenSites }: { version: string; onOp
   }, []);
   const [font, setFont] = useState(savedFont);
   const [fonts, setFonts] = useState<string[]>([]);
-  const updater = useUpdater();
 
   useEffect(() => {
     void getSetting("reader_width").then((v) => setReaderWidth(v && v in READER_WIDTHS ? v : "full"), () => undefined);
@@ -335,15 +334,7 @@ export function SettingsScreen({ version, onOpenSites }: { version: string; onOp
           </div>
         </section>
         <LinkCheckCard />
-        <section className="settings-card">
-          <h2>{t("settings.updates")}</h2>
-          <div className="setting">
-            <span>{t("settings.version", { version })}</span>
-            <button className="button" disabled={!updatesEnabled || updater.status === "checking"} onClick={() => void checkForUpdates()}>
-              {t("settings.check")}
-            </button>
-          </div>
-        </section>
+        <UpdateSettings updater={updater} />
       </div>
       <div className="settings-column">
         <CaptureCard />

@@ -192,7 +192,7 @@ export function ReaderScreen({ link }: { link: Link }) {
   if (!loaded) return null;
 
   // Lien vers un fichier (PDF, image, vidéo, audio) : on l'affiche directement
-  if (file) return <FileViewer link={link} file={file} />;
+  if (file) return <FileViewer key={link.id} link={link} file={file} status={status} />;
 
   // Pas de version archivée : on charge la vraie page du site, directement dans Cairn
   if (!archive) {

@@ -41,6 +41,29 @@ fn reveal_data_folder(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Quitte puis rouvre Cairn, au premier plan. La relance de Tauri (`open -g`) laisserait la nouvelle fenêtre derrière les autres.
+/// Un petit script attend la fin de cet exemplaire, puis ouvre l'app. En développement (pas de Cairn.app), ou si le script ne part pas : la relance de Tauri.
+#[tauri::command]
+fn relaunch(app: tauri::AppHandle) {
+    let exe = std::env::current_exe().unwrap_or_default();
+    // Cairn.app/Contents/MacOS/cairn
+    let Some(bundle) = exe.ancestors().nth(3).filter(|p| p.extension().is_some_and(|e| e == "app")) else {
+        return app.request_restart();
+    };
+    let script = std::process::Command::new("/bin/sh")
+        .args(["-c", r#"while /bin/kill -0 "$1" 2>/dev/null; do /bin/sleep 0.1; done; exec /usr/bin/open -n "$2""#, "sh"])
+        .arg(std::process::id().to_string())
+        .arg(bundle)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+    match script {
+        Ok(_) => app.exit(0),
+        Err(_) => app.request_restart(),
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -57,6 +80,10 @@ pub fn run() {
             // En attendant la langue de l'interface (`set_menu_language`), celle de macOS
             menu::install(app.handle(), if capture::system_french() { "fr" } else { "en" });
             let conn = links::open_db(app.handle())?;
+            // Après une restauration : les fichiers inconnus de la base restaurée sont mis de côté, pas effacés
+            if let Err(e) = files::settle_restore(&app.path().app_data_dir()?, &conn) {
+                eprintln!("[cairn] restauration : fichiers non rangés, nouvel essai au prochain lancement ({e})");
+            }
             app.manage(links::Db(Mutex::new(conn)));
             app.manage(links::Busy::default());
             backup::start(app.handle().clone());
@@ -89,6 +116,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             font_families,
             reveal_data_folder,
+            relaunch,
             links::add_link,
             links::list_links,
             links::search_links,
@@ -133,6 +161,7 @@ pub fn run() {
             links::get_archive,
             links::archive_link,
             links::archive_status,
+            links::work_in_progress,
             links::get_setting,
             links::set_setting,
             folders::list_folders,

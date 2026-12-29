@@ -95,7 +95,13 @@ export const getArchive = (id: number) => invoke<Archive | null>("get_archive", 
 export const getSetting = (key: string) => invoke<string | null>("get_setting", { key });
 export const setSetting = (key: string, value: string) => invoke<void>("set_setting", { key, value });
 export const archiveStatus = (id: number) => invoke<ArchiveStatus>("archive_status", { id });
-export const archiveLink = (id: number) => invoke<void>("archive_link", { id });
+/** Un archivage ou un téléchargement de vidéo est-il en cours ? */
+export const workInProgress = () => invoke<boolean>("work_in_progress");
+/** Lance l'archivage ; l'événement `archive-started` prévient l'écran de lecture */
+export const archiveLink = async (id: number) => {
+  await invoke<void>("archive_link", { id });
+  window.dispatchEvent(new CustomEvent("archive-started", { detail: id }));
+};
 export const setRead = (ids: number[], read: boolean) => invoke<void>("set_read", { ids, read });
 export const archiveLinks = (ids: number[]) => invoke<void>("archive_links", { ids });
 export const deleteArchives = (ids: number[]) => invoke<void>("delete_archives", { ids });
@@ -189,7 +195,8 @@ export function useTags() {
 export function looksLikeUrl(text: string): boolean {
   const t = text.trim();
   if (!t || /\s/.test(t)) return false;
-  return /^https?:\/\/\S+\.\S+/i.test(t) || /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(t);
+  // Avec http:// ou https://, un nom sans point convient aussi (http://nas:5000)
+  return (/^https?:\/\//i.test(t) && URL.canParse(t)) || /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(t);
 }
 
 /** Raison d'un archivage raté, d'après le code renvoyé par le Rust. */

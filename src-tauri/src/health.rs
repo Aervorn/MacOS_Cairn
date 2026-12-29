@@ -228,9 +228,12 @@ pub fn start_auto(app: AppHandle) {
 
 // ---------- Doublons ----------
 
-/// Clé d'adresse : sans version mobile (m.), sans AMP, sans ancre
+/// Clé d'adresse : sans version mobile (m.), sans AMP. `normalize` a déjà retiré l'ancre, sauf si elle désigne une page (`#/page`).
 fn url_key(norm: &str) -> String {
-    let s = norm.split('#').next().unwrap_or(norm);
+    let (s, route) = match norm.find('#') {
+        Some(i) => norm.split_at(i),
+        None => (norm, ""),
+    };
     let cut = s.find(['/', '?']).unwrap_or(s.len());
     let (host, rest) = s.split_at(cut);
     let host = ["m.", "mobile.", "amp."].iter().find_map(|p| host.strip_prefix(p)).unwrap_or(host);
@@ -241,7 +244,7 @@ fn url_key(norm: &str) -> String {
     let path = path.trim_end_matches('/');
     let path = path.strip_suffix("/amp").unwrap_or(path);
     let query: Vec<&str> = query.split('&').filter(|p| !p.is_empty() && *p != "amp" && !p.starts_with("amp=")).collect();
-    if query.is_empty() { format!("{host}{path}") } else { format!("{host}{path}?{}", query.join("&")) }
+    if query.is_empty() { format!("{host}{path}{route}") } else { format!("{host}{path}?{}{route}", query.join("&")) }
 }
 
 fn find(parent: &mut HashMap<i64, i64>, x: i64) -> i64 {
@@ -277,11 +280,14 @@ fn duplicate_groups(conn: &Connection, busy: &Busy) -> Result<Vec<DupGroup>, Str
         let site_key = url_key(norm);
         let host = site_key.split(['/', '?']).next().unwrap_or("").to_string();
         let mut keys = vec![format!("u:{site_key}")];
-        if let Some(Ok((_, fnorm, _))) = final_url.as_deref().map(normalize) {
-            keys.push(format!("u:{}", url_key(&fnorm)));
-        }
-        if let Some(t) = title.as_deref().map(|t| t.trim().to_lowercase()).filter(|t| t.chars().count() >= 12) {
-            keys.push(format!("t:{host}|{t}"));
+        // Page désignée par ce qui suit `#` : le serveur ne la voit pas, l'adresse finale et le titre sont ceux de tout le site
+        if !norm.contains('#') {
+            if let Some(Ok((_, fnorm, _))) = final_url.as_deref().map(normalize) {
+                keys.push(format!("u:{}", url_key(&fnorm)));
+            }
+            if let Some(t) = title.as_deref().map(|t| t.trim().to_lowercase()).filter(|t| t.chars().count() >= 12) {
+                keys.push(format!("t:{host}|{t}"));
+            }
         }
         for k in keys {
             match owner.get(&k) {

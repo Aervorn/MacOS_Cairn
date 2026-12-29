@@ -5,6 +5,7 @@ import { errorText, showToast } from "aervorn-ui";
 import { FolderGlyph } from "./FoldersNav";
 import { BulkBar } from "./BulkBar";
 import type { DisplayOptions } from "./DisplayMenu";
+import { useDraft } from "./drafts";
 import {
   addLink,
   archiveErrorText,
@@ -87,6 +88,12 @@ export function LinksScreen({
   const [toTag, setToTag] = useState<Link | null>(null);
   const [toNote, setToNote] = useState<Link | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
+  // Note ouverte dans sa fenêtre, titre en cours de renommage
+  useDraft(async () => {
+    if (toNote && noteDraft.trim() !== (toNote.note ?? "")) await setLinkNote(toNote.id, noteDraft.trim() || null);
+    const renamed = links.find((l) => l.id === editing);
+    if (renamed && editValue.trim() !== renamed.title) await renameLink(renamed.id, editValue.trim() || null);
+  });
   const [draftTags, setDraftTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [highlight, setHighlight] = useState<number | null>(null);
@@ -105,7 +112,7 @@ export function LinksScreen({
     // ⌘A : sélectionne tous les liens affichés (sauf dans un champ de saisie ou si une fenêtre est ouverte)
     const onSelectAll = (e: Event) => {
       const active = document.activeElement as HTMLElement | null;
-      if ((active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) || document.querySelector(".backdrop")) return;
+      if ((active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) || document.querySelector(".backdrop, .updates-backdrop")) return;
       e.preventDefault();
       setSelected(new Set(links.map((l) => l.id)));
     };
@@ -113,7 +120,7 @@ export function LinksScreen({
     const onClickEmpty = (e: MouseEvent) => {
       if (selected.size === 0) return;
       const el = e.target as HTMLElement | null;
-      if (!el || !el.closest(".content") || el.closest(".link-row, .card, .bulk-bar, .backdrop, button, input, textarea, a, form")) return;
+      if (!el || !el.closest(".content") || el.closest(".link-row, .card, .bulk-bar, .backdrop, .updates-backdrop, button, input, textarea, a, form")) return;
       setSelected(new Set());
     };
     window.addEventListener("select-all-links", onSelectAll);
@@ -163,7 +170,7 @@ export function LinksScreen({
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
-      if (document.querySelector(".backdrop")) return;
+      if (document.querySelector(".backdrop, .updates-backdrop")) return;
       const text = e.clipboardData?.getData("text") ?? "";
       e.preventDefault();
       if (looksLikeUrl(text)) void submit(text);

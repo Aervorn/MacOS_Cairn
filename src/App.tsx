@@ -6,10 +6,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { ArchiveX, ChevronLeft, Copy, Highlighter, ChevronRight, ExternalLink, Film, Hash, Home, KeyRound, Tags as TagsIcon, Inbox, Library, RefreshCw, Search, Settings as SettingsIcon, Trash2, X } from "lucide-react";
-import { errorText, Keys, showToast, Toaster } from "aervorn-ui";
-import { checkForUpdates, updatesEnabled, useUpdater } from "./updater";
+import { errorText, Keys, showToast, Toaster, UpdateDialog, UpdateRow } from "aervorn-ui";
+import { updater } from "./updater";
 import { SettingsScreen } from "./SettingsScreen";
-import { UpdateDialog } from "./UpdateDialog";
 import { LinksScreen } from "./LinksScreen";
 import { DuplicatesScreen } from "./DuplicatesScreen";
 import { AboutDialog } from "./AboutDialog";
@@ -39,7 +38,6 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("home");
   const [version, setVersion] = useState("");
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [dialog, setDialog] = useState(false);
   const [reading, setReading] = useState<Link | null>(null);
   // ⌘A (menu Édition) : la liste de liens le prend pour sélectionner ses liens, sinon c'est la sélection de texte habituelle
   useEffect(() => {
@@ -51,7 +49,6 @@ export default function App() {
       void un.then((f) => f());
     };
   }, []);
-  const updater = useUpdater();
   const [mode, setMode] = useState<ViewMode>("cards");
   useEffect(() => {
     void getSetting("view_mode").then((v) => {
@@ -152,19 +149,20 @@ export default function App() {
     // Menu de macOS : À propos, Réglages (⌘ ,), Rechercher les mises à jour
     const un = listen<string>("menu", ({ payload }) => {
       if (payload === "about") setAboutOpen(true);
-      else if (payload === "check-updates") void checkForUpdates();
+      else if (payload === "check-updates") void updater.check("request");
       else if (payload === "settings") {
         setReading(null);
         setScreen((s) => (s === "settings" ? "home" : "settings"));
       }
     });
-    // Au lancement : seule la ligne de la barre latérale change, aucune fenêtre
-    const timer = setTimeout(() => void checkForUpdates(true), 4000);
     return () => {
-      clearTimeout(timer);
       void un.then((f) => f());
     };
   }, []);
+
+  // Recherche automatique des mises à jour. Seule la fenêtre principale affiche cette interface : les autres
+  // fenêtres de Cairn (archivage, page en direct, connexion à un site, export PDF) montrent des pages web.
+  useEffect(() => updater.start(), []);
 
   // ⌘, ouvre les réglages
   useEffect(() => {
@@ -275,15 +273,6 @@ export default function App() {
   }, []);
   const duplicates = useDuplicates();
 
-  const available = updater.status === "available";
-  const updateLabel = available
-    ? t("update.row", { version: updater.version })
-    : !updatesEnabled
-      ? t("nav.version")
-      : updater.status === "upToDate"
-        ? t("update.upToDate", { name: t("app.name") })
-        : t("update.rest");
-
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -361,15 +350,7 @@ export default function App() {
             <span className="nav-label">{t("nav.settings")}</span>
             <Keys combo="⌘," />
           </button>
-          <button
-            className={`nav footer${available ? " update" : ""}`}
-            disabled={!updatesEnabled}
-            onClick={() => (available ? setDialog(true) : void checkForUpdates())}
-          >
-            {available ? <i className="update-dot" /> : <RefreshCw size={15} strokeWidth={1.75} />}
-            <span className="nav-label">{updateLabel}</span>
-            {!available && version && <span className="count">{version}</span>}
-          </button>
+          <UpdateRow updater={updater} />
           {/* La carte du bas est cliquable : elle montre les données de l'app dans le Finder */}
           <button className="app-card" title={t("nav.reveal")} onClick={() => void invoke("reveal_data_folder")}>
             <span className="monogram">{t("app.name").slice(0, 2)}</span>
@@ -520,7 +501,7 @@ export default function App() {
         </header>
         <div className="content">
           {screen === "settings" ? (
-            <SettingsScreen version={version} onOpenSites={() => go("sitemanager")} />
+            <SettingsScreen onOpenSites={() => go("sitemanager")} />
           ) : screen === "sitemanager" ? (
             <SitesScreen />
           ) : screen === "tagmanager" ? (
@@ -539,7 +520,7 @@ export default function App() {
           )}
         </div>
       </main>
-      {dialog && available && <UpdateDialog onClose={() => setDialog(false)} />}
+      <UpdateDialog updater={updater} />
       {aboutOpen && <AboutDialog version={version} onClose={() => setAboutOpen(false)} />}
       {dropping && (
         <div className="drop-overlay">

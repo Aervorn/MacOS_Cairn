@@ -297,6 +297,11 @@ fn is_tracking(key: &str) -> bool {
         || matches!(key, "fbclid" | "gclid" | "dclid" | "msclkid" | "yclid" | "mc_cid" | "mc_eid" | "igshid" | "_hsenc" | "_hsmi")
 }
 
+/// Ce qui suit `#` désigne une page du site (`#/page`, `#!/page`), et non un simple endroit de la page
+fn is_route(fragment: &str) -> bool {
+    fragment.starts_with(['/', '!'])
+}
+
 /// Renvoie (URL nettoyée à enregistrer, clé de comparaison pour les doublons, domaine)
 pub(crate) fn normalize(raw: &str) -> Result<(String, String, String), String> {
     let raw = raw.trim();
@@ -309,10 +314,15 @@ pub(crate) fn normalize(raw: &str) -> Result<(String, String, String), String> {
         return Err("invalid".into());
     }
     let host = u.host_str().ok_or_else(|| "invalid".to_string())?.to_string();
-    if !host.contains('.') {
+    // Sans point (`http://nas:5000`), l'adresse doit commencer par http:// ou https:// : un simple mot n'est pas un lien
+    if !host.contains('.') && !raw.contains("://") {
         return Err("invalid".into());
     }
-    u.set_fragment(None);
+    if !u.fragment().is_some_and(is_route) {
+        u.set_fragment(None);
+    }
+    // `#/` et `#!/` seuls sont l'accueil du site : même page que l'adresse sans rien
+    let route = u.fragment().map(|f| f.trim_end_matches('/')).filter(|f| !f.is_empty() && *f != "!").map(|f| format!("#{f}")).unwrap_or_default();
     let pairs: Vec<(String, String)> = u
         .query_pairs()
         .filter(|(k, _)| !is_tracking(k))
@@ -329,7 +339,7 @@ pub(crate) fn normalize(raw: &str) -> Result<(String, String, String), String> {
     let mut sorted = pairs;
     sorted.sort();
     let query = sorted.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("&");
-    let norm = if query.is_empty() { format!("{domain}{port}{path}") } else { format!("{domain}{port}{path}?{query}") };
+    let norm = if query.is_empty() { format!("{domain}{port}{path}{route}") } else { format!("{domain}{port}{path}?{query}{route}") };
     Ok((u.to_string(), norm, domain))
 }
 
@@ -566,6 +576,7 @@ pub fn reset_data(app: AppHandle, db: State<Db>, scope: String) -> Result<(), St
             tx.commit().map_err(|e| e.to_string())?;
             drop(conn);
             files::sweep(&app);
+            files::clear_aside(&app);
             let _ = app.emit("links-changed", ());
             return Ok(());
         }
@@ -578,6 +589,7 @@ pub fn reset_data(app: AppHandle, db: State<Db>, scope: String) -> Result<(), St
         tx.commit().map_err(|e| e.to_string())?;
     }
     files::sweep(&app);
+    files::clear_aside(&app);
     let _ = app.emit("links-changed", ());
     Ok(())
 }
@@ -741,6 +753,12 @@ pub fn archive_status(db: State<Db>, busy: State<Busy>, id: i64) -> Result<Archi
         .query_row("SELECT archive_error FROM links WHERE id = ?1", params![id], |r| r.get(0))
         .map_err(|e| e.to_string())?;
     Ok(ArchiveStatus { archiving, error })
+}
+
+/// Un archivage ou un téléchargement de vidéo est-il en cours ? (une relance le couperait)
+#[tauri::command]
+pub fn work_in_progress(busy: State<Busy>) -> Result<bool, String> {
+    Ok(!busy.0.lock().map_err(|e| e.to_string())?.is_empty())
 }
 
 /// Télécharge la page une fois, en tire le titre, l'icône et l'article lisible, puis enregistre le tout

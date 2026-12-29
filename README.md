@@ -100,6 +100,7 @@ Cairn collects nothing and sends nothing about you. There is no account, no anal
 
 - links, folders, tags, notes, archives and settings: `~/Library/Application Support/io.github.aervorn.cairn/cairn.db`;
 - saved files (PDFs, images, videos) and their thumbnails: `~/Library/Application Support/io.github.aervorn.cairn/files`;
+- files set aside when you restore a backup older than they are: `~/Library/Application Support/io.github.aervorn.cairn/files-aside`;
 - backups (if turned on): `iCloud Drive/Cairn/Sauvegardes`, in your own iCloud;
 - cookies of signed-in sites: kept by macOS (WebKit) on your Mac, in a separate space for each site, erased when you sign out or remove the site.
 
@@ -128,9 +129,22 @@ Cairn collects nothing and sends nothing about you. There is no account, no anal
 
 ## 🔄 Updating
 
-Cairn checks for a new version at launch (or Settings › **Check for updates**) and offers to install it. Updates are signed, and Cairn refuses any file that wasn't signed by the author.
+Cairn checks for a new version each time it opens, then every 24 hours. When there is one, the **Updates** row at the bottom of the sidebar says so; no window opens on its own. Click it to read what's new, then **Install and restart**: progress shows in the same place, and Cairn restarts when it's done. Anything you're typing is saved first; if an archive or a video download is in progress, Cairn waits: click **Restart Cairn** once it's done.
+
+- **Check right away**: **Cairn › Check for Updates…** in the menu bar, or **Settings › Updates › Check now**.
+- **Turn off automatic checks**: uncheck **Check for updates automatically** in **Settings › Updates**.
+
+Nothing is installed without your consent. Updates are signed, and Cairn refuses any file that wasn't signed by the author.
 
 ## 📝 Changelog
+
+### 0.2.1
+- **Updates**: progress shown in the sidebar, clear messages when something fails, a new check every 24 hours, and a setting to turn off automatic checks. Before restarting, Cairn saves what you're typing and waits for an archive or a video download to finish.
+- **Restoring a backup**: PDFs, images and videos saved since that backup are no longer deleted. They are set aside and come back if you restore the previous state.
+- **Archiving a file again**: the previous copy is kept if the download fails; progress and the reason for a failure are shown.
+- **Addresses**: two pages of the same site that only differ after `#/` or `#!` are saved separately; addresses without a dot, like `http://nas:5000`, are accepted.
+- **macOS 14.0 to 14.4**: colors display correctly.
+- Fixes: the window no longer freezes during a backup; Cairn comes back to the front after restarting; notifications follow the Mac's main language; stronger protection against the content of archived pages.
 
 ### 0.2.0
 - **Signed-in sites**: sign in once to a site (Reddit…) to archive its members-only pages; sign out or remove a site from the new **Manage sites** screen.

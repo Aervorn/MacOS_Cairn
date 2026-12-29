@@ -1,12 +1,14 @@
 //! Sauvegarde de la base de Cairn dans iCloud Drive : un fichier par sauvegarde (copie cohérente de la base SQLite),
 //! à la demande ou automatiquement (tous les jours ou toutes les semaines), avec un nombre de sauvegardes conservées.
 
+use crate::files;
 use crate::links::{pause, Db};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 fn icloud_root() -> Option<PathBuf> {
     let home = std::env::var("HOME").ok()?;
@@ -42,8 +44,8 @@ pub struct BackupFile {
 }
 
 /// Sauvegardes présentes, de la plus récente à la plus ancienne
-fn files(dir: &PathBuf) -> Vec<BackupFile> {
-    let mut list: Vec<BackupFile> = std::fs::read_dir(dir)
+fn list(dir: &PathBuf) -> Vec<BackupFile> {
+    let mut found: Vec<BackupFile> = std::fs::read_dir(dir)
         .map(|rd| {
             rd.filter_map(|e| e.ok())
                 .filter_map(|e| {
@@ -58,8 +60,17 @@ fn files(dir: &PathBuf) -> Vec<BackupFile> {
                 .collect()
         })
         .unwrap_or_default();
-    list.sort_by(|a, b| b.name.cmp(&a.name));
-    list
+    found.sort_by(|a, b| b.name.cmp(&a.name));
+    found
+}
+
+/// Une sauvegarde ou une restauration à la fois
+static RUNNING: Mutex<()> = Mutex::new(());
+
+/// Connexion réservée à la sauvegarde : la base commune reste libre, l'interface ne se fige pas pendant l'écriture
+fn own_connection(app: &AppHandle) -> Result<Connection, String> {
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("cairn.db");
+    Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE).map_err(|e| e.to_string())
 }
 
 /// Crée une sauvegarde puis supprime les plus anciennes au-delà du nombre à conserver
@@ -84,7 +95,7 @@ fn make_backup(conn: &Connection) -> Result<(), String> {
         params![now().to_string()],
     );
     let keep: usize = read_setting(conn, "backup_keep").and_then(|v| v.parse().ok()).filter(|n| *n > 0).unwrap_or(7);
-    for old in files(&dir).into_iter().skip(keep) {
+    for old in list(&dir).into_iter().skip(keep) {
         let _ = std::fs::remove_file(dir.join(old.name));
     }
     Ok(())
@@ -102,26 +113,41 @@ fn is_due(conn: &Connection) -> bool {
 }
 
 #[tauri::command]
-pub fn backup_now(db: State<Db>) -> Result<(), String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    make_backup(&conn)
+pub async fn backup_now(app: AppHandle) -> Result<(), String> {
+    // Hors du fil principal, sans quoi la fenêtre se fige le temps de l'écriture
+    tauri::async_runtime::spawn_blocking(move || {
+        let _running = RUNNING.lock().map_err(|e| e.to_string())?;
+        make_backup(&own_connection(&app)?)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 pub fn list_backups() -> Result<Vec<BackupFile>, String> {
-    Ok(files(&backup_dir()?))
+    Ok(list(&backup_dir()?))
 }
 
 /// Remplace toute la base par une sauvegarde, puis relance Cairn.
 /// L'état actuel est d'abord sauvegardé : une restauration se rattrape en restaurant cette sauvegarde-là.
+/// Les fichiers enregistrés depuis la sauvegarde sont mis de côté au lancement suivant (`files::settle_restore`).
 /// Erreurs : « invalid_backup » (fichier illisible ou qui ne vient pas de Cairn), « safety_backup » (la sauvegarde
 /// de l'état actuel a échoué : rien n'est remplacé).
 #[tauri::command]
 pub async fn restore_backup(app: AppHandle, name: String) -> Result<(), String> {
-    if !is_backup(&name) || name.contains('/') || name.contains("..") {
+    replace_db(&app, &name)?;
+    crate::relaunch(app);
+    // La fenêtre reste sur « Restaurer » le temps que Cairn se ferme
+    pause(10_000).await;
+    Ok(())
+}
+
+fn replace_db(app: &AppHandle, name: &str) -> Result<(), String> {
+    if !is_backup(name) || name.contains('/') || name.contains("..") {
         return Err("invalid_backup".into());
     }
-    let source = backup_dir()?.join(&name);
+    let source = backup_dir()?.join(name);
+    let _running = RUNNING.lock().map_err(|e| e.to_string())?;
     // La sauvegarde doit être une base SQLite intacte, avec la table des liens
     {
         let check = Connection::open_with_flags(&source, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| "invalid_backup".to_string())?;
@@ -140,7 +166,15 @@ pub async fn restore_backup(app: AppHandle, name: String) -> Result<(), String> 
     std::fs::copy(&source, &staged).map_err(|e| e.to_string())?;
     let db = app.state::<Db>();
     let mut conn = db.0.lock().map_err(|e| e.to_string())?;
-    if let Err(e) = make_backup(&conn) {
+    // Copie de la base remplacée : au lancement suivant, elle dit à quels liens appartiennent les fichiers présents
+    let replaced = dir.join(files::REPLACED_DB);
+    let safety = files::settle_restore(&dir, &conn).and_then(|_| make_backup(&conn)).and_then(|_| {
+        conn.execute("VACUUM INTO ?1", params![replaced.to_string_lossy()]).map(|_| ()).map_err(|e| {
+            let _ = std::fs::remove_file(&replaced); // copie incomplète
+            e.to_string()
+        })
+    });
+    if let Err(e) = safety {
         let _ = std::fs::remove_file(&staged);
         eprintln!("[cairn] restauration annulée, sauvegarde de l'état actuel impossible : {e}");
         return Err("safety_backup".into());
@@ -151,9 +185,7 @@ pub async fn restore_backup(app: AppHandle, name: String) -> Result<(), String> 
     for extra in ["cairn.db-wal", "cairn.db-shm"] {
         let _ = std::fs::remove_file(dir.join(extra));
     }
-    std::fs::rename(&staged, &live).map_err(|e| e.to_string())?;
-    drop(conn);
-    app.restart();
+    std::fs::rename(&staged, &live).map_err(|e| e.to_string())
 }
 
 /// Ouvre le dossier des sauvegardes dans le Finder
@@ -169,8 +201,8 @@ fn run_if_due(app: &AppHandle) {
     if icloud_root().is_none() {
         return;
     }
-    let db = app.state::<Db>();
-    let Ok(conn) = db.0.lock() else { return };
+    let Ok(_running) = RUNNING.lock() else { return };
+    let Ok(conn) = own_connection(app) else { return };
     if is_due(&conn) {
         if let Err(e) = make_backup(&conn) {
             eprintln!("[cairn] sauvegarde automatique impossible : {e}");

@@ -22,7 +22,7 @@ export function LiveView({ url }: { url: string }) {
     // La vue web native passe devant l'interface : masquée tant qu'une fenêtre de dialogue est ouverte
     let hidden = false;
     const checkDialog = () => {
-      const covered = document.querySelector(".backdrop") !== null;
+      const covered = document.querySelector(".backdrop, .updates-backdrop") !== null;
       if (covered === hidden) return;
       hidden = covered;
       enqueue(() => invoke("live_visible", { visible: !covered }));

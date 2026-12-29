@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Highlighter, MessageSquarePlus, Trash2, X } from "lucide-react";
-import { HL_COLORS, type Highlight } from "./highlights";
+import { useDraft } from "./drafts";
+import { HL_COLORS, updateHighlight, type Highlight } from "./highlights";
 
 const COLOR_NAMES: Record<number, string> = { 2: "yellow", 3: "green", 5: "blue", 8: "pink" };
 
@@ -71,6 +72,11 @@ export function HighlightEditor({
   const box = useRef<HTMLDivElement>(null);
   const noteRef = useRef(note);
   noteRef.current = note;
+
+  useDraft(async () => {
+    const n = note.trim();
+    if (n !== (highlight.note ?? "")) await updateHighlight(highlight.id, highlight.color, n || null);
+  });
 
   // Fermeture (clic à l'extérieur, Échap) : l'annotation modifiée est enregistrée
   useEffect(() => {

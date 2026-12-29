@@ -74,12 +74,19 @@ pub(crate) fn french() -> bool {
     }
 }
 
+/// La langue principale est-elle le français ? `list` : la réponse de `defaults`, une langue par ligne entre parenthèses,
+/// la principale en premier (avec ou sans guillemets : `"fr-FR"`, `fr`).
+fn french_first(list: &str) -> bool {
+    let first = list.split(['(', ')', ',', '\n']).map(|l| l.trim().trim_matches('"')).find(|l| !l.is_empty());
+    first.and_then(|l| l.split('-').next()) == Some("fr")
+}
+
 /// Langue de macOS
 pub(crate) fn system_french() -> bool {
     std::process::Command::new("defaults")
         .args(["read", "-g", "AppleLanguages"])
         .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).contains("\"fr"))
+        .map(|o| french_first(&String::from_utf8_lossy(&o.stdout)))
         .unwrap_or(true)
 }
 

@@ -13,7 +13,6 @@
   },
   "nav": {
     "settings": "Réglages",
-    "version": "Version",
     "reveal": "Afficher les données dans le Finder",
     "links": "Liens",
     "inbox": "Boîte de réception",
@@ -27,20 +26,9 @@
     "trash": "Corbeille",
     "home": "Accueil"
   },
-  "update": {
-    "rest": "Mises à jour",
-    "upToDate": "{{name}} est à jour",
-    "row": "Mise à jour {{version}}",
-    "title": "Mise à jour disponible",
-    "message": "{{name}} {{version}} est disponible. L'app se relancera après l'installation.",
-    "notes": "Nouveautés",
-    "install": "Installer",
-    "later": "Plus tard"
-  },
   "settings": {
     "title": "Réglages",
     "general": "Général",
-    "updates": "Mises à jour",
     "appearance": "Apparence",
     "system": "Système",
     "light": "Clair",
@@ -49,8 +37,6 @@
     "uiFontSystem": "Police de macOS",
     "uiFontSample": "Portez ce vieux whisky au juge blond qui fume.",
     "version": "Version {{version}}",
-    "check": "Rechercher les mises à jour",
-    "auto": "Rechercher automatiquement, une fois par jour",
     "archiving": "Archivage",
     "pageLanguage": "Langue des pages archivées",
     "pageLanguageHint": "Certains sites, comme Reddit, traduisent leurs pages d'après ta langue.",
@@ -85,7 +71,7 @@
     "backupFailed": "La sauvegarde a échoué",
     "backupRestore": "Restaurer…",
     "restoreTitle": "Restaurer une sauvegarde",
-    "restoreText": "Toutes les données actuelles de Cairn (liens, dossiers, tags, notes, réglages) seront remplacées par celles de la sauvegarde choisie. L'état actuel est d'abord sauvegardé, puis Cairn redémarre.",
+    "restoreText": "Toutes les données actuelles de Cairn (liens, dossiers, tags, notes, réglages) seront remplacées par celles de la sauvegarde choisie. L'état actuel est d'abord sauvegardé, puis Cairn redémarre. Les PDF, images et vidéos enregistrés depuis cette sauvegarde sont mis de côté : ils reviennent si tu restaures l'état actuel.",
     "restoreChoose": "Sauvegarde",
     "restoreConfirm": "Restaurer et redémarrer",
     "restoreInvalid": "Cette sauvegarde est illisible ou ne vient pas de Cairn.",
@@ -133,6 +119,10 @@
     "toolRecheck": "Vérifier à nouveau",
     "videoQualityHint": "Au-delà de 720p, ffmpeg est nécessaire.",
     "language": "Langue"
+  },
+  "relaunch": {
+    "busy": "un archivage ou un téléchargement de vidéo est en cours. Quand il sera terminé, clique sur « Relancer Cairn ».",
+    "unsaved": "ta saisie en cours n'a pas pu être enregistrée ({{detail}}). Copie-la, puis clique sur « Relancer Cairn »."
   },
   "about": {
     "title": "À propos de Cairn",
@@ -481,6 +471,7 @@
     }
   },
   "file": {
+    "kept": "La copie déjà enregistrée est conservée.",
     "reveal": "Afficher dans le Finder",
     "open": "Ouvrir"
   },

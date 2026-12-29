@@ -13,7 +13,6 @@
   },
   "nav": {
     "settings": "Settings",
-    "version": "Version",
     "reveal": "Show data in Finder",
     "links": "Links",
     "inbox": "Inbox",
@@ -27,20 +26,9 @@
     "trash": "Trash",
     "home": "Home"
   },
-  "update": {
-    "rest": "Updates",
-    "upToDate": "{{name}} is up to date",
-    "row": "Update {{version}}",
-    "title": "Update available",
-    "message": "{{name}} {{version}} is available. The app will relaunch after installing.",
-    "notes": "What's new",
-    "install": "Install",
-    "later": "Later"
-  },
   "settings": {
     "title": "Settings",
     "general": "General",
-    "updates": "Updates",
     "appearance": "Appearance",
     "system": "System",
     "light": "Light",
@@ -49,8 +37,6 @@
     "uiFontSystem": "macOS font",
     "uiFontSample": "The quick brown fox jumps over the lazy dog.",
     "version": "Version {{version}}",
-    "check": "Check for updates",
-    "auto": "Check automatically, once a day",
     "archiving": "Archiving",
     "pageLanguage": "Language of archived pages",
     "pageLanguageHint": "Some sites, like Reddit, translate their pages to match your language.",
@@ -85,7 +71,7 @@
     "backupFailed": "Backup failed",
     "backupRestore": "Restore…",
     "restoreTitle": "Restore a backup",
-    "restoreText": "All current Cairn data (links, folders, tags, notes, settings) will be replaced with the chosen backup. The current state is backed up first, then Cairn restarts.",
+    "restoreText": "All current Cairn data (links, folders, tags, notes, settings) will be replaced with the chosen backup. The current state is backed up first, then Cairn restarts. PDFs, images and videos saved since that backup are set aside: they come back if you restore the current state.",
     "restoreChoose": "Backup",
     "restoreConfirm": "Restore and restart",
     "restoreInvalid": "This backup can't be read or doesn't come from Cairn.",
@@ -133,6 +119,10 @@
     "toolRecheck": "Check again",
     "videoQualityHint": "Above 720p, ffmpeg is required.",
     "language": "Language"
+  },
+  "relaunch": {
+    "busy": "a page is being archived or a video is downloading. Once it's done, click “Restart Cairn”.",
+    "unsaved": "what you were typing couldn't be saved ({{detail}}). Copy it, then click “Restart Cairn”."
   },
   "about": {
     "title": "About Cairn",
@@ -481,6 +471,7 @@
     }
   },
   "file": {
+    "kept": "The copy already saved is kept.",
     "reveal": "Show in Finder",
     "open": "Open"
   },

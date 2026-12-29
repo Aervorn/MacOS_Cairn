@@ -107,8 +107,7 @@ fn download(app: &AppHandle, id: i64, url: &str, ytdlp: &Path) -> Result<(), Str
     };
     let ext = produced.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_else(|| "mp4".to_string());
     let size = std::fs::metadata(&produced).map(|m| m.len() as i64).unwrap_or(0);
-    files::remove_files_of(app, id);
-    std::fs::rename(&produced, folder.join(format!("{id}.{ext}"))).map_err(|e| e.to_string())?;
+    files::replace_file(&folder, id, &produced, &ext).map_err(|e| e.to_string())?;
     clean_tmp(&folder, id);
     let safe = title.replace(['/', ':'], "-");
     let name = if safe.is_empty() { format!("video.{ext}") } else { format!("{safe}.{ext}") };

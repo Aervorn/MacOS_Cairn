@@ -100,6 +100,7 @@ Cairn ne collecte rien et n'envoie rien te concernant. Pas de compte, pas de sta
 
 - liens, dossiers, tags, notes, archives et réglages : `~/Library/Application Support/io.github.aervorn.cairn/cairn.db` ;
 - fichiers enregistrés (PDF, images, vidéos) et leurs miniatures : `~/Library/Application Support/io.github.aervorn.cairn/files` ;
+- fichiers mis de côté quand tu restaures une sauvegarde plus ancienne qu'eux : `~/Library/Application Support/io.github.aervorn.cairn/files-aside` ;
 - sauvegardes (si activées) : `iCloud Drive/Cairn/Sauvegardes`, dans ton propre iCloud ;
 - cookies des sites connectés : gardés par macOS (WebKit) sur ton Mac, dans un espace séparé pour chaque site, effacés quand tu te déconnectes ou supprimes le site.
 
@@ -128,9 +129,22 @@ Cairn ne collecte rien et n'envoie rien te concernant. Pas de compte, pas de sta
 
 ## 🔄 Mises à jour
 
-Cairn vérifie s'il existe une nouvelle version au lancement (ou Réglages › **Rechercher les mises à jour**) et propose de l'installer. Les mises à jour sont signées, et Cairn refuse tout fichier qui n'a pas été signé par l'auteur.
+Cairn cherche une nouvelle version à chaque lancement, puis toutes les 24 heures. Quand il y en a une, la ligne **Mises à jour** en bas de la barre latérale l'indique ; aucune fenêtre ne s'ouvre toute seule. Clique dessus pour lire les nouveautés, puis sur **Installer et relancer** : la progression s'affiche au même endroit, et Cairn redémarre à la fin. Ta saisie en cours est enregistrée avant ; si un archivage ou un téléchargement de vidéo est en cours, Cairn attend : clique sur **Relancer Cairn** quand il est terminé.
+
+- **Chercher tout de suite** : menu **Cairn › Rechercher les mises à jour…**, ou **Réglages › Mises à jour › Rechercher maintenant**.
+- **Couper la recherche automatique** : décoche **Rechercher automatiquement les mises à jour** dans **Réglages › Mises à jour**.
+
+Rien ne s'installe sans ton accord. Les mises à jour sont signées, et Cairn refuse tout fichier qui n'a pas été signé par l'auteur.
 
 ## 📝 Historique des versions
+
+### 0.2.1
+- **Mises à jour** : progression visible dans la barre latérale, messages clairs en cas d'échec, nouvelle recherche toutes les 24 heures, et réglage pour couper la recherche automatique. Avant de redémarrer, Cairn enregistre ta saisie en cours et attend la fin d'un archivage ou d'un téléchargement de vidéo.
+- **Restauration d'une sauvegarde** : les PDF, images et vidéos enregistrés depuis cette sauvegarde ne sont plus supprimés. Ils sont mis de côté et reviennent si tu restaures l'état d'avant.
+- **Archiver à nouveau un fichier** : l'ancienne copie est conservée si le téléchargement échoue ; la progression et la cause d'un échec s'affichent.
+- **Adresses** : deux pages d'un même site qui ne diffèrent qu'après `#/` ou `#!` sont enregistrées séparément ; les adresses sans point, comme `http://nas:5000`, sont acceptées.
+- **macOS 14.0 à 14.4** : les couleurs s'affichent correctement.
+- Corrections : la fenêtre ne se fige plus pendant une sauvegarde ; Cairn revient au premier plan après un redémarrage ; les notifications suivent la langue principale du Mac ; protection renforcée contre le contenu des pages archivées.
 
 ### 0.2.0
 - **Sites connectés** : connecte-toi une fois à un site (Reddit…) pour archiver ses pages réservées aux membres ; déconnexion ou suppression depuis le nouvel écran **Gérer les sites**.

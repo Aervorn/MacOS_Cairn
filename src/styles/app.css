@@ -11,13 +11,10 @@
 .nav > .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav.footer { color: var(--text-secondary); }
 .nav.footer.selected { color: var(--text); }
-button.nav.footer:disabled { opacity: 1; }
-button.nav.footer:not(:disabled):hover { background: var(--hover); color: var(--text); }
-.nav.footer.update { color: var(--accent); font-weight: 500; }
-.update-dot { flex-shrink: 0; width: 7px; height: 7px; margin: 0 4px; border-radius: 50%; background: var(--accent); }
+button.nav.footer:hover { background: var(--hover); color: var(--text); }
 .nav.disabled { color: var(--text-tertiary); }
 .count { margin-left: auto; font-size: var(--text-s); font-weight: 400; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-/* Pied : guide, sauvegardes, réglages, version, puis le résumé de l'app */
+/* Pied : sites, tags, réglages, mises à jour, puis le résumé de l'app */
 .sidebar-footer { display: flex; flex-direction: column; gap: 1px; flex-shrink: 0; padding: 8px 12px 12px; border-top: 1px solid var(--separator); }
 .app-card {
   display: flex;
@@ -393,9 +390,11 @@ body.dragging { cursor: grabbing; user-select: none; }
 .export-item:hover { background: var(--hover); }
 #print-root { display: none; }
 @media print {
+  /* Impression toujours en clair. Sur la racine : c'est là que les couleurs `light-dark()` sont choisies une fois converties par Vite */
+  :root, :root[data-appearance] { color-scheme: light; }
   html, body { height: auto; overflow: visible; }
   #root { display: none; }
-  #print-root { display: block; padding: 0; color: var(--text); color-scheme: light; background: var(--bg); }
+  #print-root { display: block; padding: 0; color: var(--text); background: var(--bg); }
   #print-root h1 { margin: 0 0 6px; font-size: var(--text-title); }
   #print-root .print-meta { margin: 0 0 20px; font-size: var(--text-s); color: var(--text-secondary); word-break: break-all; }
   #print-root img { max-width: 100%; height: auto; }
